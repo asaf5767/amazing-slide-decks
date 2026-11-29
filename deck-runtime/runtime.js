@@ -82,7 +82,7 @@
       stage.style.transform = `translate(${f.x}px, ${f.y}px) scale(${f.scale})`;
     }
 
-    // Wrap every word of an element in .w > .wi (mask + mover). <bdi> runs and other inline
+    // Wrap every word of an element in .w > .wi (mask + mover). BDI runs and other inline
     // elements without text children stay whole; nested inline elements are split inside.
     function splitIntoWords(el) {
       if (el.dataset.split) return Array.from(el.querySelectorAll('.wi'));
