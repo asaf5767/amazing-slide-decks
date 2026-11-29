@@ -1,0 +1,15 @@
+{
+  "slug": "night-signal",
+  "name_he": "אות לילה",
+  "name_en": "Night Signal",
+  "mood": ["bold", "dramatic", "energetic"],
+  "tone": "punchy, confident, keynote-on-stage",
+  "best_for": "Keynotes, product launches, AI and tech talks, conference stages, anything presented live in a dark room",
+  "avoid_for": "Printed handouts, conservative boards, long reading decks",
+  "formality": "medium",
+  "density": "low",
+  "scheme": "dark",
+  "fonts": {"display": "Secular One", "body": "Heebo", "mono": "Plex Mono"},
+  "palette": {"bg": "#0d0d0e", "ink": "#f1eee6", "accent": "#d7ff3a"},
+  "signature": ["poster-size Secular One headlines", "electric-lime signal as accent or as the whole slide", "film grain and soft light on dark slides", "mono kickers"]
+}

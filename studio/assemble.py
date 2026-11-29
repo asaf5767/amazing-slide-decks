@@ -105,7 +105,7 @@ def render(data, project_dir, looks_dir=None, slide_files=None):
     return (f'<!doctype html>\n<html lang="{data["lang"]}" dir="{data["dir"]}">\n<head>\n<meta charset="utf-8">\n'
             f'<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f'<title>{htmllib.escape(data["title"])}</title>\n'
-            f'<style>{(RUNTIME / "stage.css").read_text(encoding="utf-8")}</style>\n'
+            f'<style>{(RUNTIME / "stage.css").read_text(encoding="utf-8")}\n{(RUNTIME / "layout.css").read_text(encoding="utf-8")}</style>\n'
             f'<style>{look_css(data.get("look"), looks_dir)}</style>\n</head>\n'
             f'<body data-deck="{htmllib.escape(data["id"])}">\n<div class="deck-viewport"><div class="deck-stage">\n'
             f'{slides}\n</div></div>\n<div class="deck-progress"></div>\n'

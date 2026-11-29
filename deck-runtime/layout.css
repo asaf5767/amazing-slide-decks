@@ -1,0 +1,65 @@
+/* Slide grammar shared by every look. Looks restyle these through tokens; slides only use
+   these classes, so changing a deck's look never breaks its layout. Logical properties
+   (inline-start/end) keep RTL and LTR decks correct. */
+.slide {
+  --pad-x: 150px; --pad-y: 120px;
+  font-family: var(--font-body); color: var(--ink); background: var(--slide-bg);
+  padding: var(--pad-y) var(--pad-x); display: flex; flex-direction: column;
+  font-size: var(--body-size, 36px); line-height: 1.4;
+}
+.slide.on-accent { --slide-bg: var(--accent); --ink: var(--accent-ink); --muted: var(--accent-ink-muted, var(--accent-ink)); }
+.slide.on-ink { --slide-bg: var(--ink-bg, #111); --ink: var(--ink-bg-text, #f3f1ec); --muted: var(--ink-bg-muted, #a9a59c); }
+.kicker { font-family: var(--font-kicker, var(--font-body)); font-size: 26px; letter-spacing: var(--kicker-tracking, 0);
+  color: var(--accent-text, var(--accent)); font-weight: 600; margin: 0 0 28px; display: flex; gap: 18px; align-items: baseline; }
+.kicker .num { font-family: var(--font-mono, var(--font-body)); }
+.headline { font-family: var(--font-display); font-weight: var(--display-weight, 700); font-size: var(--headline-size, 88px);
+  line-height: var(--display-leading, 1.08); letter-spacing: var(--display-tracking, 0); margin: 0; max-width: 1500px;
+  text-wrap: balance; }
+.headline.xl { font-size: var(--headline-xl, 150px); line-height: 1; }
+.headline.md { font-size: var(--headline-md, 68px); }
+.lede { font-size: var(--lede-size, 42px); line-height: 1.35; color: var(--muted); margin: 36px 0 0; max-width: 1250px; text-wrap: pretty; }
+.body { font-size: var(--body-size, 36px); color: var(--ink); margin: 0; max-width: 1100px; }
+.caption, .meta { font-size: 26px; color: var(--muted); margin: 0; }
+.accent { color: var(--accent-text, var(--accent)); }
+.mark { background: linear-gradient(transparent 62%, var(--mark, var(--accent)) 62%); padding: 0 .08em; }
+.rule { height: var(--rule-weight, 2px); background: var(--rule, currentColor); opacity: .9; border: 0; margin: 40px 0; width: 100%; }
+.spacer { flex: 1; }
+.row { display: flex; gap: 60px; align-items: flex-start; }
+.stack { display: flex; flex-direction: column; gap: 24px; }
+
+/* Layouts */
+.l-title { justify-content: space-between; }
+.l-title .headline { font-size: var(--title-size, 140px); line-height: 1.02; }
+.l-title .meta { display: flex; gap: 40px; }
+.l-statement { justify-content: center; }
+.l-statement .headline { font-size: var(--statement-size, 112px); max-width: 1600px; }
+.l-section { justify-content: flex-end; }
+.l-section .big-number { font-size: 300px; }
+.l-split { display: grid; grid-template-columns: 1fr 1fr; gap: 100px; align-items: center; }
+.l-split .headline { font-size: var(--headline-md, 68px); }
+.l-number { display: grid; grid-template-columns: auto 1fr; gap: 90px; align-items: center; }
+.big-number { font-family: var(--font-display); font-weight: var(--display-weight, 700); font-size: var(--number-size, 280px);
+  line-height: .9; color: var(--accent-text, var(--accent)); margin: 0; font-variant-numeric: tabular-nums; direction: ltr;
+  unicode-bidi: isolate; }
+.l-grid .cards { display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); gap: 36px; margin-top: 70px; }
+.card { background: var(--card-bg, transparent); border-top: var(--rule-weight, 2px) solid var(--rule, currentColor);
+  padding: 34px 0 0; border-radius: var(--radius, 0); }
+.card h3 { font-family: var(--font-display); font-weight: var(--display-weight, 700); font-size: 46px; line-height: 1.1; margin: 0 0 18px; }
+.card p { font-size: 30px; color: var(--muted); margin: 0; }
+.card .num { font-family: var(--font-mono, var(--font-body)); font-size: 24px; color: var(--accent-text, var(--accent)); display: block; margin-bottom: 18px; }
+.l-quote { justify-content: center; }
+.quote { font-family: var(--font-quote, var(--font-display)); font-size: var(--quote-size, 84px); line-height: 1.15; margin: 0; max-width: 1500px; text-wrap: balance; }
+.attribution { font-size: 30px; color: var(--muted); margin-top: 48px; }
+.l-chart .evidence { flex: 1; margin-top: 50px; display: flex; align-items: flex-end; min-height: 0; }
+.evidence svg { width: 100%; height: 100%; overflow: visible; }
+.bars { display: flex; align-items: flex-end; gap: 40px; width: 100%; height: 100%; }
+.bar { flex: 1; background: var(--bar, var(--ink)); position: relative; }
+.bar.accent { background: var(--accent); }
+.bar span { position: absolute; top: -56px; inset-inline-start: 0; font-size: 34px; font-family: var(--font-display); color: var(--ink); }
+.bar em { position: absolute; bottom: -50px; inset-inline-start: 0; font-style: normal; font-size: 26px; color: var(--muted); }
+.list { list-style: none; padding: 0; margin: 40px 0 0; display: flex; flex-direction: column; gap: 28px; }
+.list li { font-size: 40px; display: flex; gap: 28px; align-items: baseline; }
+.list li::before { content: ''; flex: none; width: 18px; height: 18px; background: var(--accent); border-radius: var(--dot-radius, 0); transform: translateY(-6px); }
+.deco { position: absolute; pointer-events: none; }
+.chrome { position: absolute; bottom: 56px; inset-inline: var(--pad-x); display: flex; justify-content: space-between;
+  font-size: 24px; color: var(--muted); font-family: var(--font-mono, var(--font-body)); }

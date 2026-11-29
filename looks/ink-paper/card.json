@@ -1,0 +1,15 @@
+{
+  "slug": "ink-paper",
+  "name_he": "דיו ונייר",
+  "name_en": "Ink & Paper",
+  "mood": ["editorial", "calm", "confident"],
+  "tone": "considered, literary, precise",
+  "best_for": "Talks to management, strategy, education, anything that must feel serious and trustworthy without being dull",
+  "avoid_for": "Launch hype, youth audiences, decks that need loud energy",
+  "formality": "high",
+  "density": "medium",
+  "scheme": "light",
+  "fonts": {"display": "Suez One", "body": "Heebo", "mono": "Plex Mono"},
+  "palette": {"bg": "#f2f1ec", "ink": "#141413", "accent": "#1f5c4a"},
+  "signature": ["Suez One headlines on cool paper", "inset hairline frame on every slide", "one deep-green accent used sparingly", "mono section numbers"]
+}

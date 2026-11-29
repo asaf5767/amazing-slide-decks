@@ -1,0 +1,15 @@
+{
+  "slug": "poster-grid",
+  "name_he": "פוסטר גריד",
+  "name_en": "Poster Grid",
+  "mood": ["graphic", "bold", "structured"],
+  "tone": "decisive, design-forward, Swiss poster",
+  "best_for": "Pitches, design and marketing talks, workshops, decks with numbers that should hit hard",
+  "avoid_for": "Gentle or emotional topics, very text-heavy reading decks",
+  "formality": "medium",
+  "density": "low",
+  "scheme": "light",
+  "fonts": {"display": "Karantina", "body": "Heebo", "mono": "Plex Mono"},
+  "palette": {"bg": "#ffffff", "ink": "#0b0b0b", "accent": "#e3262b"},
+  "signature": ["condensed Karantina at poster scale", "visible 12-column hairline grid", "signal-red blocks and full red slides", "thick black rules"]
+}

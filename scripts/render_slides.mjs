@@ -63,7 +63,7 @@ function measure() {
     const size = parseFloat(cs.fontSize);
     const family = cs.fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, '');
     if (BANNED_FONTS.includes(family.toLowerCase())) issues.push({ kind: 'banned_font', detail: family });
-    if (HEB.test(ownText)) families.add(family);
+    if (HEB.test(ownText)) families.add(cs.fontFamily);
     if (!decorative && size < 24) issues.push({ kind: 'min_font', detail: `${Math.round(size)}px: "${ownText.slice(0, 40)}"` });
     if (BANNED_TEXT.test(ownText)) issues.push({ kind: 'banned_text', detail: ownText.slice(0, 60) });
     const fg = rgb(cs.color), bg = background(el);

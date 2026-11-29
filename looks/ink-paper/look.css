@@ -1,0 +1,23 @@
+/* Ink & Paper — quiet editorial. Suez One headlines on cool paper, one deep-green accent,
+   hairline rules and mono numbering. The "safe" direction: serious, warm, never boring. */
+@font-face { font-family: 'Heebo'; src: url('../../assets/fonts/heebo-100-900-hebrew.woff') format('woff'); font-weight: 100 900; unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; font-display: block; }
+@font-face { font-family: 'Heebo'; src: url('../../assets/fonts/heebo-100-900-latin.woff') format('woff'); font-weight: 100 900; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; font-display: block; }
+@font-face { font-family: 'Suez One'; src: url('../../assets/fonts/suez-one-400-hebrew.woff') format('woff'); font-weight: 400; unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; font-display: block; }
+@font-face { font-family: 'Suez One'; src: url('../../assets/fonts/suez-one-400-latin.woff') format('woff'); font-weight: 400; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; font-display: block; }
+@font-face { font-family: 'Plex Mono'; src: url('../../assets/fonts/plex-mono-500-latin.woff2') format('woff2'); font-weight: 500; font-display: block; }
+:root {
+  --stage-bg: #1b1b19; --slide-bg: #f2f1ec; --ink: #141413; --muted: #5d5b55; --accent: #1f5c4a; --accent-text: #1f5c4a;
+  --accent-ink: #f2f1ec; --accent-ink-muted: #cfe0d8; --ink-bg: #141413; --ink-bg-text: #f2f1ec; --ink-bg-muted: #a8a59d;
+  --rule: #141413; --rule-weight: 2px; --mark: #cfe3d9;
+  --font-display: 'Suez One', 'Heebo', serif; --font-body: 'Heebo', sans-serif; --font-mono: 'Plex Mono', 'Heebo', monospace;
+  --display-weight: 400; --display-leading: 1.12; --headline-size: 92px; --title-size: 150px; --statement-size: 116px;
+  --lede-size: 40px; --body-size: 34px; --number-size: 300px; --radius: 0;
+}
+.slide { font-weight: 400; }
+.slide::after { content: ''; position: absolute; inset: 56px; border: 1px solid rgba(20, 20, 19, .14); pointer-events: none; }
+.slide.on-accent::after, .slide.on-ink::after { border-color: rgba(255, 255, 255, .18); }
+.kicker { font-weight: 500; font-size: 24px; text-transform: none; }
+.kicker .num { font-size: 24px; color: var(--muted); }
+.l-title .headline { max-width: 1400px; }
+.quote::before { content: '״'; display: block; font-size: 200px; line-height: .6; color: var(--accent); margin-bottom: 30px; }
+html[dir="ltr"] .quote::before { content: '“'; }

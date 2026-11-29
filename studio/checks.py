@@ -51,17 +51,24 @@ def _covers_hebrew(font_bytes):
 
 
 def _glyph_issues(html, slides):
+    """Hebrew text is fine when some embedded family in its font stack (before any generic
+    family) has Hebrew letters -- the browser falls back glyph by glyph along the stack."""
     faces = _faces(html)
     issues = []
     for slide in slides:
-        for family in slide.get('hebrewFamilies', []):
-            key = family.lower()
-            if key in GENERIC:
+        for stack in slide.get('hebrewFamilies', []):
+            names = [n.strip().strip('"\'') for n in stack.split(',') if n.strip()]
+            covered = False
+            for name in names:
+                key = name.lower()
+                if key in GENERIC:
+                    break
+                if key in faces and any(_covers_hebrew(f) for f in faces[key]):
+                    covered = True
+                    break
+            if not covered:
                 issues.append({'slide': slide['i'], 'kind': 'missing_glyphs',
-                               'detail': f'Hebrew text falls back to a system font ({family})'})
-            elif key not in faces or not any(_covers_hebrew(f) for f in faces[key]):
-                issues.append({'slide': slide['i'], 'kind': 'missing_glyphs',
-                               'detail': f'{family} has no Hebrew letters'})
+                               'detail': f'no font in "{names[0] if names else stack}" stack has Hebrew letters'})
     return issues
 
 
