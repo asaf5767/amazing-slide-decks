@@ -58,3 +58,10 @@ main { padding: 0 40px 80px; max-width: 1400px; margin: 0 auto; }
 .toast { position: fixed; bottom: 30px; inset-inline-start: 30px; background: var(--panel-2); border: 1px solid var(--danger); color: var(--text);
   padding: 16px 22px; border-radius: 14px; z-index: 50; max-width: 480px; }
 [hidden] { display: none !important; }
+.drops { display: grid; grid-template-columns: 200px 1fr; gap: 14px; }
+.drop { border: 1.5px dashed var(--line); border-radius: 18px; min-height: 130px; padding: 18px; display: flex; flex-direction: column; gap: 12px; cursor: pointer;
+  background: var(--panel); transition: border-color .15s ease, background .15s ease; }
+.drop.over, .drop:hover { border-color: var(--accent); background: var(--panel-2); }
+.drop-hint { color: var(--muted); font-size: 15px; }
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumbs img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }

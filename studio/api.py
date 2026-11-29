@@ -3,7 +3,7 @@ import json
 import mimetypes
 from pathlib import Path
 
-from studio import assemble, deck, events, looks, runner
+from studio import assemble, deck, events, looks, media, runner
 from studio.atomic import atomic_write
 from studio.serve import ApiError, get, post
 
@@ -27,7 +27,17 @@ def _job(project_id):
 
 @post('/api/new-deck')
 def new_deck(query, body):
+    uploads = body.get('media') or []
+    if not isinstance(uploads, list) or len(uploads) > media.MAX_FILES:
+        raise ApiError(400, 'media.too-many')
+    try:  # refuse the whole request before anything is created
+        for item in uploads:
+            media.validate(item.get('name'), item.get('data'))
+    except (media.MediaError, AttributeError) as error:
+        raise ApiError(getattr(error, 'status', 400), getattr(error, 'key', 'media.bad-data')) from None
     project_id = _guard(deck.create, body.get('title'), body.get('lang'), body.get('material'), body.get('choices'))
+    for item in uploads:
+        media.save(project_id, item['name'], item['data'], item.get('role'))
     job = _guard(runner.start, project_id, 'plan')
     return {'id': project_id, 'job': job['job']}
 

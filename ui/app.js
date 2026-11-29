@@ -64,6 +64,11 @@
         <h1>${esc(t('new.title'))}</h1>
         <textarea class="material" id="material" placeholder="${esc(t('new.material'))}"></textarea>
         <div class="error" id="material-error"></div>
+        <div class="group"><div class="label">${esc(t('new.media'))}</div>
+          <div class="drops">
+            <label class="drop logo-drop"><input type="file" accept="image/*" id="logo-input" hidden><span class="drop-hint">${esc(t('new.logo'))}</span><div class="thumbs" id="logo-thumbs"></div></label>
+            <label class="drop"><input type="file" accept="image/*" multiple id="img-input" hidden><span class="drop-hint">${esc(t('new.images'))}</span><div class="thumbs" id="img-thumbs"></div></label>
+          </div><div class="error" id="media-error"></div></div>
         <div class="group"><label for="title">${esc(t('new.name'))}</label><input class="field" id="title" maxlength="120"></div>
         <div class="group"><div class="label">${esc(t('new.purpose'))}</div>
           <div class="cards2" data-group="purpose">
@@ -93,6 +98,30 @@
         if (name === 'audience') document.getElementById('audience').value = '';
       });
     });
+    const uploads = [];
+    function readFiles(files, role) {
+      Array.from(files).forEach((file) => {
+        if (file.size > 8 * 1024 * 1024) { document.getElementById('media-error').textContent = t('new.too-big'); return; }
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (role === 'logo') { for (let k = uploads.length - 1; k >= 0; k--) if (uploads[k].role === 'logo') uploads.splice(k, 1); }
+          uploads.push({ name: file.name, data: reader.result, role });
+          const box = document.getElementById(role === 'logo' ? 'logo-thumbs' : 'img-thumbs');
+          if (role === 'logo') box.innerHTML = '';
+          const img = document.createElement('img'); img.src = reader.result; img.alt = '';
+          box.appendChild(img);
+          if (window.gsap) gsap.from(img, { scale: .5, opacity: 0, duration: .4, ease: 'back.out(2)' });
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    document.getElementById('logo-input').addEventListener('change', (e) => readFiles(e.target.files, 'logo'));
+    document.getElementById('img-input').addEventListener('change', (e) => readFiles(e.target.files, null));
+    app.querySelectorAll('.drop').forEach((drop) => {
+      drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+      drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+      drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); readFiles(e.dataTransfer.files, drop.classList.contains('logo-drop') ? 'logo' : null); });
+    });
     document.getElementById('go').addEventListener('click', async () => {
       v.material = document.getElementById('material').value;
       v.title = document.getElementById('title').value;
@@ -104,7 +133,7 @@
       const button = document.getElementById('go');
       button.disabled = true;
       try {
-        const res = await api('POST', '/api/new-deck', DeckForm.toRequest(v));
+        const res = await api('POST', '/api/new-deck', { ...DeckForm.toRequest(v), media: uploads });
         location.hash = '#/deck/' + res.id;
       } catch (err) { toast(err.message); button.disabled = false; }
     });

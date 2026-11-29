@@ -77,8 +77,26 @@ def isolate_ltr(fragment):
     return ''.join(out)
 
 
-def clean_slide(fragment, rtl):
+MEDIA_REF = re.compile(r'''(src=["']|url\(\s*["']?)(media/[^"')\s]+)''')
+
+
+def inline_media(fragment, project_dir):
+    """src="media/x.png" / url(media/x.png) -> data URIs from the deck's media folder."""
+    if project_dir is None:
+        return fragment
+    base = (Path(project_dir) / 'media').resolve()
+
+    def swap(match):
+        path = (Path(project_dir) / match.group(2)).resolve()
+        if not path.is_relative_to(base) or not path.is_file():
+            return match.group(1) + 'data:,'
+        return match.group(1) + _data_uri(path)
+    return MEDIA_REF.sub(swap, fragment)
+
+
+def clean_slide(fragment, rtl, project_dir=None):
     fragment = SCRIPT.sub('', fragment)
+    fragment = inline_media(fragment, project_dir)
     fragment = visuals.expand(fragment, rtl)
     fragment = icons.expand(fragment)
     fragment = EXTERNAL.sub(lambda m: f'{m.group(1)}{m.group(2)}{m.group(2)}', fragment)
@@ -103,7 +121,12 @@ def _js(path):
 def render(data, project_dir, looks_dir=None, slide_files=None):
     rtl = data['dir'] == 'rtl'
     files = slide_files or [project_dir / s['file'] for s in data['slides']]
-    slides = '\n'.join(clean_slide(f.read_text(encoding='utf-8'), rtl) for f in files)
+    media_dir = project_dir
+    try:
+        media_dir = deck.folder(data['id'])
+    except deck.DeckError:
+        pass
+    slides = '\n'.join(clean_slide(f.read_text(encoding='utf-8'), rtl, media_dir) for f in files)
     gsap = '\n'.join(_js(f) for f in [GSAP, *GSAP_PLUGINS] if f.is_file())
     return (f'<!doctype html>\n<html lang="{data["lang"]}" dir="{data["dir"]}">\n<head>\n<meta charset="utf-8">\n'
             f'<meta name="viewport" content="width=device-width, initial-scale=1">\n'

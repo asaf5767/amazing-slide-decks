@@ -11,7 +11,7 @@ from pathlib import Path
 from studio.paths import ROOT
 
 UI = ROOT / 'ui'
-MAX_BODY = 2_000_000
+MAX_BODY = 160_000_000
 
 
 class ApiError(Exception):
