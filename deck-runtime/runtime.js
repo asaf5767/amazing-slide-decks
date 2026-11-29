@@ -44,6 +44,11 @@
     },
     sharedKeys(prev, next) { return prev.filter((k) => next.includes(k)); },
     splitWords(text) { return String(text).split(/\s+/).filter(Boolean); },
+    formatElapsed(ms) {
+      const total = Math.floor(ms / 1000);
+      const pad = (n) => String(n).padStart(2, '0');
+      return pad(Math.floor(total / 60)) + ':' + pad(total % 60);
+    },
     fit(w, h) {
       const scale = Math.min(w / STAGE_W, h / STAGE_H);
       const r = (v) => Math.round(v * 1000) / 1000;
@@ -72,7 +77,8 @@
     const flipSign = dir === 'rtl' ? -1 : 1;
     const stepsOf = (el) => Math.max(0, ...Array.from(el.querySelectorAll('[data-step]')).map(n => +n.dataset.step || 0));
     let state = core.start(slides.map(stepsOf));
-    const channel = root.BroadcastChannel ? new root.BroadcastChannel('deck-' + (doc.body.dataset.deck || 'x')) : null;
+    // Static renders (thumbnails, presenter previews, checks) never join the sync channel.
+    const channel = root.BroadcastChannel && !isStatic ? new root.BroadcastChannel('deck-' + (doc.body.dataset.deck || 'x')) : null;
     const bar = doc.querySelector('.deck-progress');
     const loops = new Map();
     if (isStatic) doc.body.classList.add('static');
@@ -222,6 +228,7 @@
     root.addEventListener('keydown', (e) => {
       const a = core.action(e.key, dir);
       if (e.key === 'f' || e.key === 'F') { doc.fullscreenElement ? doc.exitFullscreen() : doc.documentElement.requestFullscreen(); return; }
+      if (e.key === 'p' || e.key === 'P') { root.open(root.location.pathname + '?presenter=1', 'deck-presenter', 'width=1280,height=760'); return; }
       if (!a) return;
       e.preventDefault();
       if (a === 'next') apply(core.next(state));
@@ -242,7 +249,13 @@
       const forward = dir === 'rtl' ? dx > 0 : dx < 0;
       apply(forward ? core.next(state) : core.prev(state));
     });
-    if (channel) channel.onmessage = (m) => { if (m.data && m.data.goto !== undefined) apply(core.goto(state, m.data.goto, m.data.where)); };
+    if (channel) channel.onmessage = (m) => {
+      const d = m.data || {};
+      if (d.goto !== undefined) apply(core.goto(state, d.goto, d.where));
+      else if (d.cmd === 'next') apply(core.next(state));
+      else if (d.cmd === 'prev') apply(core.prev(state));
+      else if (d.hello) channel.postMessage({ slide: state.slide, step: state.step, total: slides.length });
+    };
     root.addEventListener('resize', resize);
 
     const startAt = +(params.get('slide') || (root.location.hash || '#1').slice(1)) - 1 || 0;
@@ -252,10 +265,81 @@
     root.DeckRuntime = { core, get state() { return state; }, go: (i, where) => apply(core.goto(state, i, where)), slides: slides.length };
   }
 
+
+  function presenter() {
+    const doc = root.document;
+    const notes = JSON.parse((doc.getElementById('deck-notes') || { textContent: '[]' }).textContent || '[]');
+    const total = doc.querySelectorAll('.deck-stage > .slide').length;
+    const dir = doc.documentElement.dir || 'ltr';
+    const he = (doc.documentElement.lang || '') === 'he';
+    const channel = root.BroadcastChannel ? new root.BroadcastChannel('deck-' + (doc.body.dataset.deck || 'x')) : null;
+    const base = root.location.pathname;
+    let slide = 0, started = Date.now();
+    doc.querySelector('.deck-viewport').remove();
+    const bar = doc.querySelector('.deck-progress'); if (bar) bar.remove();
+    const style = doc.createElement('style');
+    style.textContent = `html,body{overflow:auto;background:#0b0b0c;color:#f1eee6;font-family:system-ui,sans-serif}
+      .pv{display:grid;grid-template-columns:1.6fr 1fr;grid-template-rows:1fr auto;gap:20px;height:100vh;padding:20px;box-sizing:border-box}
+      .pv-frame{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:16/9;align-self:start}
+      .pv-frame iframe{position:absolute;top:0;left:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none}
+      .pv-side{display:flex;flex-direction:column;gap:16px;min-height:0}
+      .pv-label{font:600 12px/1 monospace;letter-spacing:.1em;color:#8d8a83;text-transform:uppercase}
+      .pv-notes{flex:1;overflow:auto;font-size:24px;line-height:1.5;background:#151517;border-radius:12px;padding:18px 20px;white-space:pre-wrap}
+      .pv-bar{grid-column:1/-1;display:flex;align-items:center;gap:18px}
+      .pv-time{font:600 44px/1 monospace;color:#d7ff3a}
+      .pv-count{font:600 22px/1 monospace;color:#c9c5bc}
+      .pv-bar button{font:600 18px system-ui;border:0;border-radius:999px;padding:14px 26px;cursor:pointer;background:#232326;color:#f1eee6}
+      .pv-bar button.pv-next{background:#d7ff3a;color:#0b0b0c}.pv-spacer{flex:1}`;
+    doc.head.appendChild(style);
+    const ui = doc.createElement('div');
+    ui.className = 'pv';
+    ui.innerHTML = `<div class="pv-frame pv-current"><iframe tabindex="-1"></iframe></div>
+      <div class="pv-side"><span class="pv-label">${he ? 'השקף הבא' : 'Next'}</span><div class="pv-frame pv-upcoming"><iframe tabindex="-1"></iframe></div>
+      <span class="pv-label">${he ? 'הערות דובר' : 'Speaker notes'}</span><div class="pv-notes" dir="${dir}"></div></div>
+      <div class="pv-bar"><span class="pv-time">00:00</span><button class="pv-reset">${he ? 'איפוס' : 'Reset'}</button><span class="pv-count"></span><span class="pv-spacer"></span>
+      <button class="pv-prev">${he ? 'הקודם' : 'Previous'}</button><button class="pv-next">${he ? 'הבא' : 'Next'}</button></div>`;
+    doc.body.appendChild(ui);
+    const frames = { current: ui.querySelector('.pv-current'), upcoming: ui.querySelector('.pv-upcoming') };
+    function scaleFrames() { Object.values(frames).forEach((f) => { f.querySelector('iframe').style.transform = `scale(${f.clientWidth / 1920})`; }); }
+    function show() {
+      frames.current.querySelector('iframe').src = `${base}?static=1&slide=${slide + 1}`;
+      const up = frames.upcoming.querySelector('iframe');
+      if (slide + 1 < total) { up.src = `${base}?static=1&slide=${slide + 2}`; frames.upcoming.style.visibility = 'visible'; }
+      else frames.upcoming.style.visibility = 'hidden';
+      ui.querySelector('.pv-notes').textContent = notes[slide] || '';
+      ui.querySelector('.pv-count').textContent = `${slide + 1} / ${total}`;
+      scaleFrames();
+    }
+    function send(cmd) {
+      if (channel) channel.postMessage({ cmd });
+      // Without an audience window the presenter still moves on its own.
+      const next = cmd === 'next' ? Math.min(total - 1, slide + 1) : Math.max(0, slide - 1);
+      setTimeout(() => { if (!heard) { slide = next; show(); } }, 150);
+    }
+    let heard = false;
+    if (channel) channel.onmessage = (m) => {
+      const d = m.data || {};
+      if (d.slide !== undefined) { heard = true; if (d.slide !== slide) { slide = d.slide; show(); } }
+    };
+    ui.querySelector('.pv-next').addEventListener('click', () => send('next'));
+    ui.querySelector('.pv-prev').addEventListener('click', () => send('prev'));
+    ui.querySelector('.pv-reset').addEventListener('click', () => { started = Date.now(); });
+    root.addEventListener('keydown', (e) => {
+      const a = core.action(e.key, dir);
+      if (a === 'next' || a === 'prev') { e.preventDefault(); send(a); }
+    });
+    root.addEventListener('resize', scaleFrames);
+    setInterval(() => { ui.querySelector('.pv-time').textContent = core.formatElapsed(Date.now() - started); }, 500);
+    show();
+    if (channel) channel.postMessage({ hello: 1 });
+    root.DeckPresenter = { get slide() { return slide; } };
+  }
+
   if (typeof module !== 'undefined' && module.exports) module.exports = { core };
   else if (root.document) {
-    if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', browser);
-    else browser();
+    const boot = () => (new URLSearchParams(root.location.search).get('presenter') === '1' ? presenter() : browser());
+    if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', boot);
+    else boot();
   }
   if (root) root.DeckRuntime = root.DeckRuntime || { core };
 })(typeof window !== 'undefined' ? window : globalThis);

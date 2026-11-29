@@ -9,6 +9,7 @@ Latin/number run inside text is wrapped in <bdi> so "32%", "Q3" or "Penn State" 
 order inside Hebrew sentences."""
 import base64
 import html as htmllib
+import json
 import mimetypes
 import re
 import sys
@@ -128,6 +129,8 @@ def render(data, project_dir, looks_dir=None, slide_files=None):
         pass
     slides = '\n'.join(clean_slide(f.read_text(encoding='utf-8'), rtl, media_dir) for f in files)
     gsap = '\n'.join(_js(f) for f in [GSAP, *GSAP_PLUGINS] if f.is_file())
+    notes = json.dumps([s.get('notes', '') for s in data.get('slides', [])] if slide_files is None else [], ensure_ascii=False)
+    notes = notes.replace('<', '\\u003c')
     return (f'<!doctype html>\n<html lang="{data["lang"]}" dir="{data["dir"]}">\n<head>\n<meta charset="utf-8">\n'
             f'<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f'<title>{htmllib.escape(data["title"])}</title>\n'
@@ -135,6 +138,7 @@ def render(data, project_dir, looks_dir=None, slide_files=None):
             f'<style>{look_css(data.get("look"), looks_dir)}</style>\n</head>\n'
             f'<body data-deck="{htmllib.escape(data["id"])}">\n<div class="deck-viewport"><div class="deck-stage">\n'
             f'{slides}\n</div></div>\n<div class="deck-progress"></div>\n'
+            f'<script type="application/json" id="deck-notes">{notes}</script>\n'
             f'<script>{gsap}</script>\n<script>{_js(RUNTIME / "runtime.js")}</script>\n</body>\n</html>\n')
 
 

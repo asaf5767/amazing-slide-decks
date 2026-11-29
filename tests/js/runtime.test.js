@@ -71,3 +71,9 @@ test('splitWords keeps Hebrew order and punctuation', () => {
   assert.deepEqual(core.splitWords('ה-AI לא לקח, הוא הזיז.'), ['ה-AI', 'לא', 'לקח,', 'הוא', 'הזיז.']);
   assert.deepEqual(core.splitWords('  two   spaces '), ['two', 'spaces']);
 });
+
+test('formatElapsed', () => {
+  assert.equal(core.formatElapsed(0), '00:00');
+  assert.equal(core.formatElapsed(65000), '01:05');
+  assert.equal(core.formatElapsed(3725000), '62:05');
+});

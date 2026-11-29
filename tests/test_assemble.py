@@ -110,3 +110,24 @@ class PluginTests(unittest.TestCase):
         html = assemble.assemble(make()).read_text(encoding='utf-8')
         for name in ('Flip', 'DrawSVGPlugin', 'MotionPathPlugin'):
             self.assertTrue(name in html, name)
+
+
+class NotesTests(unittest.TestCase):
+    def setUp(self):
+        self.root = temp_root()
+
+    def test_notes_embedded_as_json(self):
+        import json as _json
+        pid = deck.create('t', 'he', 'm', VALID)
+        deck.add_slide(pid, 'a', '<section class="slide">1</section>', notes='לפתוח בשאלה')
+        deck.add_slide(pid, 'b', '<section class="slide">2</section>')
+        html = assemble.assemble(pid).read_text(encoding='utf-8')
+        m = re.search(r'<script type="application/json" id="deck-notes">(.*?)</script>', html, re.S)
+        self.assertIsNotNone(m)
+        self.assertEqual(_json.loads(m.group(1)), ['לפתוח בשאלה', ''])
+
+    def test_notes_cannot_break_out_of_script(self):
+        pid = deck.create('t', 'he', 'm', VALID)
+        deck.add_slide(pid, 'a', '<section class="slide">1</section>', notes='</script><script>alert(1)</script>')
+        html = assemble.assemble(pid).read_text(encoding='utf-8')
+        self.assertNotIn('<script>alert(1)', html)
