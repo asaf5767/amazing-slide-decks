@@ -24,3 +24,6 @@ body.static .deck-progress { display: none; }
   .deck-progress { display: none; }
   @page { size: 1920px 1080px; margin: 0; }
 }
+.slide.leaving { visibility: visible; z-index: 0; }
+.w { display: inline-block; overflow: hidden; vertical-align: bottom; padding-block: .06em; margin-block: -.06em; }
+.wi { display: inline-block; }

@@ -100,3 +100,13 @@ class SanitizeTests(unittest.TestCase):
         pid = make(slides=['<section class="slide"><p>א &amp; ב</p></section>'])
         html = assemble.assemble(pid).read_text(encoding='utf-8')
         self.assertIn('&amp;', html)
+
+
+class PluginTests(unittest.TestCase):
+    def setUp(self):
+        self.root = temp_root()
+
+    def test_gsap_plugins_inlined(self):
+        html = assemble.assemble(make()).read_text(encoding='utf-8')
+        for name in ('Flip', 'DrawSVGPlugin', 'MotionPathPlugin'):
+            self.assertTrue(name in html, name)

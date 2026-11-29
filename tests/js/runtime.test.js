@@ -46,3 +46,28 @@ test('fit scale letterboxes 16:9', () => {
   assert.equal(f.x, 0);
   assert.ok(f.y > 0);
 });
+
+test('transition: push moves along reading direction', () => {
+  const ltr = core.transition('push', true, 'ltr');
+  const rtl = core.transition('push', true, 'rtl');
+  assert.equal(ltr.in.xPercent, 100);
+  assert.equal(rtl.in.xPercent, -100);
+  assert.equal(ltr.out.xPercent, -100);
+});
+test('transition: backwards reverses push', () => {
+  assert.equal(core.transition('push', false, 'ltr').in.xPercent, -100);
+});
+test('transition: unknown name falls back to fade', () => {
+  assert.deepEqual(core.transition('spin', true, 'ltr'), core.transition('fade', true, 'ltr'));
+});
+test('transition: none is instant', () => {
+  assert.equal(core.transition('none', true, 'ltr').duration, 0);
+});
+test('sharedKeys keeps only keys on both slides', () => {
+  assert.deepEqual(core.sharedKeys(['logo', 'num', 'x'], ['num', 'logo', 'y']), ['logo', 'num']);
+  assert.deepEqual(core.sharedKeys(['a'], []), []);
+});
+test('splitWords keeps Hebrew order and punctuation', () => {
+  assert.deepEqual(core.splitWords('ה-AI לא לקח, הוא הזיז.'), ['ה-AI', 'לא', 'לקח,', 'הוא', 'הזיז.']);
+  assert.deepEqual(core.splitWords('  two   spaces '), ['two', 'spaces']);
+});

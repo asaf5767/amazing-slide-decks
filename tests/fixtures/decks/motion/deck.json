@@ -1,0 +1,5 @@
+{"id": "0000000a0710", "title": "motion", "lang": "he", "dir": "rtl", "look": "night-signal",
+ "choices": {"audience": "", "length": 5, "purpose": "present", "tone": ""},
+ "slides": [{"id": "1", "file": "slides/01.html", "headline": "a", "notes": ""},
+            {"id": "2", "file": "slides/02.html", "headline": "b", "notes": ""},
+            {"id": "3", "file": "slides/03.html", "headline": "c", "notes": ""}], "created": 0}

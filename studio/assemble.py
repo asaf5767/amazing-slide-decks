@@ -20,6 +20,7 @@ from studio.atomic import atomic_write
 
 RUNTIME = ROOT / 'deck-runtime'
 GSAP = ROOT / 'node_modules' / 'gsap' / 'dist' / 'gsap.min.js'
+GSAP_PLUGINS = [ROOT / 'node_modules' / 'gsap' / 'dist' / f'{name}.min.js' for name in ('Flip', 'DrawSVGPlugin', 'MotionPathPlugin')]
 LOOKS = ROOT / 'looks'
 DATA_TYPES = {'.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.otf': 'font/otf',
               '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml',
@@ -101,7 +102,7 @@ def render(data, project_dir, looks_dir=None, slide_files=None):
     rtl = data['dir'] == 'rtl'
     files = slide_files or [project_dir / s['file'] for s in data['slides']]
     slides = '\n'.join(clean_slide(f.read_text(encoding='utf-8'), rtl) for f in files)
-    gsap = _js(GSAP) if GSAP.is_file() else ''
+    gsap = '\n'.join(_js(f) for f in [GSAP, *GSAP_PLUGINS] if f.is_file())
     return (f'<!doctype html>\n<html lang="{data["lang"]}" dir="{data["dir"]}">\n<head>\n<meta charset="utf-8">\n'
             f'<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f'<title>{htmllib.escape(data["title"])}</title>\n'

@@ -5,7 +5,7 @@
 @font-face { font-family: 'Suez One'; src: url('../../assets/fonts/suez-one-400-hebrew.woff') format('woff'); font-weight: 400; unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; font-display: block; }
 @font-face { font-family: 'Suez One'; src: url('../../assets/fonts/suez-one-400-latin.woff') format('woff'); font-weight: 400; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; font-display: block; }
 @font-face { font-family: 'Plex Mono'; src: url('../../assets/fonts/plex-mono-500-latin.woff2') format('woff2'); font-weight: 500; font-display: block; }
-:root {
+:root { --deck-transition: fade;
   --stage-bg: #1b1b19; --slide-bg: #f2f1ec; --ink: #141413; --muted: #5d5b55; --accent: #1f5c4a; --accent-text: #1f5c4a;
   --accent-ink: #f2f1ec; --accent-ink-muted: #cfe0d8; --ink-bg: #141413; --ink-bg-text: #f2f1ec; --ink-bg-muted: #a8a59d;
   --rule: #141413; --rule-weight: 2px; --mark: #cfe3d9;
