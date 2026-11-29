@@ -12,3 +12,6 @@ The MIT licence in LICENSE covers this repository's own code. Borrowed material 
 | `assets/icons/icons.json` (262 icons) | [Lucide](https://lucide.dev) via lucide-static 1.84.0; licence text in `assets/icons/LICENSE.txt` | ISC |
 | GSAP plugins Flip, DrawSVGPlugin, MotionPathPlugin (inlined into exported decks) | GreenSock (free since 3.13) | GSAP Standard "no charge" License |
 | `deck-runtime/stage.css` fixed-stage rules; skill rules on previews, density and banned patterns | [zarazhangrui/frontend-slides](https://github.com/zarazhangrui/frontend-slides) | MIT |
+| `studio/pptx_fonts.py` font-embedding structure; the "background picture + native text boxes" export idea | [Hasasasa/html-to-editable-pptx](https://github.com/Hasasasa/html-to-editable-pptx) | MIT |
+| python-pptx (installed from PyPI) | scanny | MIT |
+| lxml (installed with python-pptx) | lxml project | BSD-3-Clause |
