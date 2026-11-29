@@ -1,0 +1,17 @@
+{
+  "name": "amazing-slide-decks",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A local, Hebrew-first presentation studio driven by Claude Code.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "studio": "python3 -m studio.start",
+    "test": "python3 -m unittest discover -s tests -p \"test_*.py\" && node --test tests/js/",
+    "smoke": "python3 scripts/smoke_deck.py"
+  },
+  "dependencies": {
+    "gsap": "3.14.2",
+    "playwright-core": "1.65.1"
+  },
+  "license": "MIT"
+}

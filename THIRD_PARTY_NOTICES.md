@@ -1,0 +1,11 @@
+# Third-party notices
+
+The MIT licence in LICENSE covers this repository's own code. Borrowed material keeps its terms:
+
+| What | From | Licence |
+|---|---|---|
+| `studio/atomic.py`, `studio/jobscope.py`, `studio/tools.py`, runner least-privilege rules in `studio/runner.py`, the loopback trust check in `studio/serve.py` | [asaf5767/claude-video-studio](https://github.com/asaf5767/claude-video-studio) (base by Matt Paige) | MIT |
+| Fonts in `assets/fonts/` (Heebo, Secular One, Suez One, Bellefair, Karantina, IBM Plex Mono) | Google Fonts, subset by the video studio; each `*-LICENSE.txt` sits beside its files | SIL OFL 1.1 |
+| GSAP 3.14.2 (installed from npm, copied into exported decks) | GreenSock | GSAP Standard "no charge" License — https://gsap.com/standard-license/ |
+| playwright-core (installed from npm) | Microsoft | Apache-2.0 |
+| fontTools, brotli (installed from PyPI) | fonttools / Google | MIT |
