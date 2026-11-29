@@ -1,0 +1,8 @@
+<section class="slide l-split">
+  <div class="stack"><p class="kicker"><span class="num">12</span> קוד</p><h2 class="headline md" data-anim="words">הבדיקה נכתבת לפני הקוד</h2></div>
+  <div class="mock-code" data-anim="rise"><span class="k">def</span> <span class="f">test_refund_twice</span>():
+    order = <span class="f">pay</span>(<span class="n">100</span>)
+    <span class="f">refund</span>(order)
+    <span class="k">with</span> <span class="f">raises</span>(<span class="f">AlreadyRefunded</span>):
+        <span class="f">refund</span>(order)  <span class="c"># no double refunds</span></div>
+</section>

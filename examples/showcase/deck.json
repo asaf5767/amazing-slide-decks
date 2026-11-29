@@ -1,0 +1,94 @@
+{
+ "id": "0000000005c0",
+ "title": "Showcase",
+ "lang": "he",
+ "dir": "rtl",
+ "look": "ink-paper",
+ "choices": {
+  "audience": "",
+  "length": 13,
+  "purpose": "present",
+  "tone": ""
+ },
+ "slides": [
+  {
+   "id": "1",
+   "file": "slides/01.html",
+   "headline": "s1",
+   "notes": ""
+  },
+  {
+   "id": "2",
+   "file": "slides/02.html",
+   "headline": "s2",
+   "notes": ""
+  },
+  {
+   "id": "3",
+   "file": "slides/03.html",
+   "headline": "s3",
+   "notes": ""
+  },
+  {
+   "id": "4",
+   "file": "slides/04.html",
+   "headline": "s4",
+   "notes": ""
+  },
+  {
+   "id": "5",
+   "file": "slides/05.html",
+   "headline": "s5",
+   "notes": ""
+  },
+  {
+   "id": "6",
+   "file": "slides/06.html",
+   "headline": "s6",
+   "notes": ""
+  },
+  {
+   "id": "7",
+   "file": "slides/07.html",
+   "headline": "s7",
+   "notes": ""
+  },
+  {
+   "id": "8",
+   "file": "slides/08.html",
+   "headline": "s8",
+   "notes": ""
+  },
+  {
+   "id": "9",
+   "file": "slides/09.html",
+   "headline": "s9",
+   "notes": ""
+  },
+  {
+   "id": "10",
+   "file": "slides/10.html",
+   "headline": "s10",
+   "notes": ""
+  },
+  {
+   "id": "11",
+   "file": "slides/11.html",
+   "headline": "s11",
+   "notes": ""
+  },
+  {
+   "id": "12",
+   "file": "slides/12.html",
+   "headline": "s12",
+   "notes": ""
+  },
+  {
+   "id": "13",
+   "file": "slides/13.html",
+   "headline": "s13",
+   "notes": ""
+  }
+ ],
+ "created": 0
+}

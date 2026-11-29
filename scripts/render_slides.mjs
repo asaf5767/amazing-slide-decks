@@ -49,6 +49,7 @@ function measure() {
     }
     return { r: 255, g: 255, b: 255, a: 1 };
   }
+  for (const bad of slide.querySelectorAll('.viz-error')) issues.push({ kind: 'viz_error', detail: bad.dataset.error || 'visual' });
   for (const missing of slide.querySelectorAll('[data-missing]')) issues.push({ kind: 'unknown_icon', detail: missing.dataset.missing });
   const textEls = [];
   for (const el of slide.querySelectorAll('*')) {
@@ -78,7 +79,9 @@ function measure() {
       const need = size >= 48 ? 3 : 4.5;
       if (ratio < need) issues.push({ kind: 'contrast', detail: `${ratio.toFixed(1)}:1 for "${ownText.slice(0, 40)}"` });
     }
-    if (!decorative) textEls.push({ el, r });
+    // Inline boxes (bdi, span inside a headline) are as tall as the font's ascent+descent and
+    // overlap neighbours by design; collisions are judged between block-level text only.
+    if (!decorative && cs.display !== 'inline') textEls.push({ el, r });
   }
   for (let a = 0; a < textEls.length; a++) for (let b = a + 1; b < textEls.length; b++) {
     const A = textEls[a], B = textEls[b];
