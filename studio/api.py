@@ -3,7 +3,7 @@ import json
 import mimetypes
 from pathlib import Path
 
-from studio import assemble, deck, events, looks, media, runner
+from studio import assemble, deck, events, export, looks, media, runner
 from studio.atomic import atomic_write
 from studio.serve import ApiError, get, post
 
@@ -127,3 +127,27 @@ def asset(query, path):
 @get('/vendor/gsap.min.js')
 def gsap_js(query):
     return assemble.GSAP.read_bytes(), 'application/javascript; charset=utf-8'
+
+
+EXPORT_TYPES = {'pdf': 'application/pdf',
+                'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation'}
+
+
+@get('/api/export')
+def export_deck(query):
+    from urllib.parse import quote
+    fmt = query.get('format')
+    if fmt not in EXPORT_TYPES:
+        raise ApiError(400, 'export.bad-format')
+    project_id = query.get('id')
+    _guard(deck.folder, project_id)
+    try:
+        if fmt == 'pdf':
+            target = export.export_pdf(project_id)
+        else:
+            from studio import pptx_export
+            target = pptx_export.export_pptx(project_id)
+    except Exception as error:  # noqa: BLE001 - reported to the UI as one key
+        raise ApiError(500, 'export.failed', {'detail': str(error)[:200]}) from None
+    disposition = f"attachment; filename=\"deck.{fmt}\"; filename*=UTF-8''{quote(target.name)}"
+    return target.read_bytes(), EXPORT_TYPES[fmt], {'Content-Disposition': disposition}
