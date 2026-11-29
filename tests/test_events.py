@@ -63,3 +63,17 @@ class EventTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class BatchTests(unittest.TestCase):
+    def setUp(self):
+        self.root = temp_root()
+        self.d = self.root / 'projects' / 'abc'
+        self.d.mkdir(parents=True)
+
+    def test_cli_idea_list(self):
+        out = subprocess.run([sys.executable, str(ROOT / 'scripts' / 'event.py'), str(self.d), 'idea',
+                              json.dumps(['א', 'ב', 'ג'])], capture_output=True, text=True,
+                             env={**os.environ, 'PYTHONPATH': str(ROOT)})
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual([e['text'] for e in events.read(self.d)], ['א', 'ב', 'ג'])

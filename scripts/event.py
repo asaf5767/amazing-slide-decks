@@ -1,6 +1,7 @@
 """Append one build event for the Build Theater.
 
     python scripts/event.py <project folder> <type> '<json object of fields>'
+    python scripts/event.py <project folder> idea '["first idea", "second idea", ...]'
 
 Types and their fields: see studio/events.py SCHEMA. Exit 2 on a bad call."""
 import json
@@ -18,9 +19,15 @@ def main(argv):
     folder, type = argv[0], argv[1]
     try:
         fields = json.loads(argv[2]) if len(argv) == 3 else {}
-        if not isinstance(fields, dict):
+        if type == 'idea' and isinstance(fields, list):  # several ideas in one call
+            if not fields or not all(isinstance(t, str) for t in fields):
+                raise ValueError('idea list must be a non-empty list of strings')
+            for text in fields:
+                event = events.append(folder, 'idea', text=text)
+        elif not isinstance(fields, dict):
             raise ValueError('fields must be a JSON object')
-        event = events.append(folder, type, **fields)
+        else:
+            event = events.append(folder, type, **fields)
     except (ValueError, events.EventError) as error:
         print(f'event refused: {error}', file=sys.stderr)
         return 2
