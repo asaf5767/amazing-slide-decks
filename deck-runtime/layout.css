@@ -33,6 +33,7 @@
 .l-title .meta { display: flex; gap: 40px; }
 .l-statement { justify-content: center; }
 .l-statement .headline { font-size: var(--statement-size, 112px); max-width: 1600px; }
+.l-statement .headline.xl { font-size: var(--headline-xl, 150px); }
 .l-section { justify-content: flex-end; }
 .l-section .big-number { font-size: 300px; }
 .l-split { display: grid; grid-template-columns: 1fr 1fr; gap: 100px; align-items: center; }
@@ -41,7 +42,7 @@
 .big-number { font-family: var(--font-display); font-weight: var(--display-weight, 700); font-size: var(--number-size, 280px);
   line-height: .9; color: var(--accent-text, var(--accent)); margin: 0; font-variant-numeric: tabular-nums; direction: ltr;
   unicode-bidi: isolate; }
-.l-grid .cards { display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); gap: 36px; margin-top: 70px; }
+.l-grid .cards { margin-top: auto; padding-top: 70px; display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); gap: 36px; }
 .card { background: var(--card-bg, transparent); border-top: var(--rule-weight, 2px) solid var(--rule, currentColor);
   padding: 34px 0 0; border-radius: var(--radius, 0); }
 .card h3 { font-family: var(--font-display); font-weight: var(--display-weight, 700); font-size: 46px; line-height: 1.1; margin: 0 0 18px; }

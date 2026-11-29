@@ -36,8 +36,13 @@ function measure() {
   const rgb = (s) => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   const L = (c) => 0.2126 * lum(c.r) + 0.7152 * lum(c.g) + 0.0722 * lum(c.b);
   function background(el) {
+    const box = el.getBoundingClientRect();
+    const cx = (box.left + box.right) / 2, cy = (box.top + box.bottom) / 2;
     for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
       const cs = getComputedStyle(n);
+      const r = n.getBoundingClientRect();
+      // A positioned label that sits outside an ancestor's box is not painted on its background.
+      if (n !== el && (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom)) continue;
       if (cs.backgroundImage && cs.backgroundImage !== 'none') return null; // gradient/image: cannot judge
       const c = rgb(cs.backgroundColor);
       if (c && c.a > 0.5) return c;

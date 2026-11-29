@@ -1,0 +1,10 @@
+{"id": "0000000005e0", "title": "ה-AI הזיז את העבודה", "lang": "he", "dir": "rtl", "look": "night-signal",
+ "choices": {"audience": "קהל בכנס", "length": 6, "purpose": "present", "tone": "נועז"},
+ "slides": [
+  {"id": "s1", "file": "slides/01.html", "headline": "ה-AI הזיז את העבודה", "notes": "פתיחה."},
+  {"id": "s2", "file": "slides/02.html", "headline": "41% מהזמן עובר לניסוח ובדיקה", "notes": ""},
+  {"id": "s3", "file": "slides/03.html", "headline": "שעות הקוד ירדו בחצי", "notes": ""},
+  {"id": "s4", "file": "slides/04.html", "headline": "שלושה כישורים", "notes": ""},
+  {"id": "s5", "file": "slides/05.html", "headline": "לא שילמו לנו רק על קוד", "notes": ""},
+  {"id": "s6", "file": "slides/06.html", "headline": "מה לעשות מחר", "notes": ""}],
+ "created": 1800000000}

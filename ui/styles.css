@@ -57,3 +57,4 @@ main { padding: 0 40px 80px; max-width: 1400px; margin: 0 auto; }
 .actions { display: flex; gap: 14px; margin-top: 44px; align-items: center; }
 .toast { position: fixed; bottom: 30px; inset-inline-start: 30px; background: var(--panel-2); border: 1px solid var(--danger); color: var(--text);
   padding: 16px 22px; border-radius: 14px; z-index: 50; max-width: 480px; }
+[hidden] { display: none !important; }

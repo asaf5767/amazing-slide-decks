@@ -50,3 +50,12 @@ class CheckTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class PositionedLabelTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temp_root()
+
+    def test_label_outside_its_parent_box_uses_the_real_background(self):
+        self.assertNotIn('contrast', kinds('positioned_label'))
