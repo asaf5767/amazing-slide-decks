@@ -31,3 +31,26 @@ class ServeTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class StaticTests(unittest.TestCase):
+    def setUp(self):
+        self.root = temp_root()
+        self.live = LiveServer()
+
+    def tearDown(self):
+        self.live.close()
+
+    def test_font_served(self):
+        status, body = self.live.request('GET', '/assets/fonts/heebo-100-900-hebrew.woff')
+        self.assertEqual(status, 200)
+        self.assertGreater(len(body), 1000)
+
+    def test_font_traversal_refused(self):
+        status, _ = self.live.request('GET', '/assets/fonts/../../studio/serve.py')
+        self.assertEqual(status, 404)
+
+    def test_gsap_served(self):
+        status, body = self.live.request('GET', '/vendor/gsap.min.js')
+        self.assertEqual(status, 200)
+        self.assertIn(b'GSAP', body)
