@@ -1,0 +1,26 @@
+/* Fixed 16:9 stage. Adapted from zarazhangrui/frontend-slides viewport-base.css (MIT).
+   Slides are authored at 1920x1080 and scaled as a whole; content never reflows. */
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden;
+  transform-origin: 0 0; background: var(--slide-bg, #fff); }
+.slide { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; box-sizing: border-box;
+  visibility: hidden; opacity: 0; pointer-events: none; background: var(--slide-bg, #fff); }
+.slide.active { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
+.slide *, .slide *::before, .slide *::after { box-sizing: border-box; }
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+bdi { unicode-bidi: isolate; }
+[data-step].step-hidden { visibility: hidden; }
+.deck-progress { position: fixed; bottom: 0; inset-inline-start: 0; height: 3px; background: var(--accent, #fff);
+  opacity: .5; z-index: 10; transition: width .3s ease; }
+body.static .deck-progress { display: none; }
+@media print {
+  html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+  .deck-viewport { position: static; overflow: visible; }
+  .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+  .slide { position: relative; visibility: visible !important; opacity: 1 !important; break-after: page; page-break-after: always; }
+  .slide:last-child { break-after: auto; page-break-after: auto; }
+  [data-step].step-hidden { visibility: visible; }
+  .deck-progress { display: none; }
+  @page { size: 1920px 1080px; margin: 0; }
+}
