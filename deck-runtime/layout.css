@@ -65,3 +65,7 @@ html[dir="rtl"] .mark { background-position: 100% 0; }
 .deco { position: absolute; pointer-events: none; }
 .chrome { position: absolute; bottom: 56px; inset-inline: var(--pad-x); display: flex; justify-content: space-between;
   font-size: 24px; color: var(--muted); font-family: var(--font-mono, var(--font-body)); }
+.icon { width: 1em; height: 1em; stroke-width: var(--icon-stroke, 1.75); vertical-align: -0.12em; flex: none; }
+.icon-lg { font-size: 72px; color: var(--accent-text, var(--accent)); display: block; margin-bottom: 26px; }
+.icon-xl { font-size: 160px; color: var(--accent-text, var(--accent)); }
+.icon-missing { display: inline-block; width: 1em; height: 1em; outline: 3px dashed red; }

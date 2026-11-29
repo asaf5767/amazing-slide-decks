@@ -14,7 +14,7 @@ import re
 import sys
 from pathlib import Path
 
-from studio import deck, paths
+from studio import deck, icons, paths
 from studio.paths import ROOT
 from studio.atomic import atomic_write
 
@@ -79,6 +79,7 @@ def isolate_ltr(fragment):
 
 def clean_slide(fragment, rtl):
     fragment = SCRIPT.sub('', fragment)
+    fragment = icons.expand(fragment)
     fragment = EXTERNAL.sub(lambda m: f'{m.group(1)}{m.group(2)}{m.group(2)}', fragment)
     fragment = EXTERNAL_URL.sub('none', fragment)
     return isolate_ltr(fragment) if rtl else fragment

@@ -49,6 +49,7 @@ function measure() {
     }
     return { r: 255, g: 255, b: 255, a: 1 };
   }
+  for (const missing of slide.querySelectorAll('[data-missing]')) issues.push({ kind: 'unknown_icon', detail: missing.dataset.missing });
   const textEls = [];
   for (const el of slide.querySelectorAll('*')) {
     if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;

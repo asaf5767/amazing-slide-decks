@@ -9,3 +9,6 @@ The MIT licence in LICENSE covers this repository's own code. Borrowed material 
 | GSAP 3.14.2 (installed from npm, copied into exported decks) | GreenSock | GSAP Standard "no charge" License — https://gsap.com/standard-license/ |
 | playwright-core (installed from npm) | Microsoft | Apache-2.0 |
 | fontTools, brotli (installed from PyPI) | fonttools / Google | MIT |
+| `assets/icons/icons.json` (262 icons) | [Lucide](https://lucide.dev) via lucide-static 1.84.0; licence text in `assets/icons/LICENSE.txt` | ISC |
+| GSAP plugins Flip, DrawSVGPlugin, MotionPathPlugin (inlined into exported decks) | GreenSock (free since 3.13) | GSAP Standard "no charge" License |
+| `deck-runtime/stage.css` fixed-stage rules; skill rules on previews, density and banned patterns | [zarazhangrui/frontend-slides](https://github.com/zarazhangrui/frontend-slides) | MIT |
