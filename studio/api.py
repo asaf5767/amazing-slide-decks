@@ -3,7 +3,7 @@ import json
 import mimetypes
 from pathlib import Path
 
-from studio import assemble, deck, events, export, looks, media, runner
+from studio import assemble, deck, editing, events, export, looks, media, runner
 from studio.atomic import atomic_write
 from studio.serve import ApiError, get, post
 
@@ -151,3 +151,73 @@ def export_deck(query):
         raise ApiError(500, 'export.failed', {'detail': str(error)[:200]}) from None
     disposition = f"attachment; filename=\"deck.{fmt}\"; filename*=UTF-8''{quote(target.name)}"
     return target.read_bytes(), EXPORT_TYPES[fmt], {'Content-Disposition': disposition}
+
+
+
+@get('/api/slides')
+def get_slides(query):
+    project_id = query.get('id')
+    data = _guard(deck.load, project_id)
+    slides = []
+    for k, record in enumerate(data['slides'], 1):
+        _, html = deck.slide_html(project_id, k)
+        slides.append({'i': k, 'id': record['id'], 'headline': record['headline'], 'notes': record.get('notes', ''),
+                       'editable': [t for _, t in editing.editable_texts(html)]})
+    return {'deck': {k: data[k] for k in ('id', 'title', 'lang', 'dir', 'look')}, 'slides': slides}
+
+
+@post('/api/slide-text')
+def slide_text(query, body):
+    project_id, index = body.get('project'), body.get('i')
+    record, html = _guard(deck.slide_html, project_id, index)
+    try:
+        updated = editing.apply_text_edits(html, body.get('edits') or [])
+    except editing.EditError as error:
+        raise ApiError(400, str(error)) from None
+    _guard(deck.replace_slide, project_id, index, record['headline'], updated)
+    return {'ok': True}
+
+
+@post('/api/notes')
+def slide_notes(query, body):
+    _guard(deck.set_notes, body.get('project'), body.get('i'), body.get('notes'))
+    return {'ok': True}
+
+
+@post('/api/reorder')
+def reorder(query, body):
+    _guard(deck.reorder, body.get('project'), body.get('order'))
+    return {'ok': True}
+
+
+@post('/api/delete-slide')
+def delete_slide(query, body):
+    _guard(deck.delete_slide, body.get('project'), body.get('i'))
+    return {'ok': True}
+
+
+@post('/api/look')
+def switch_look(query, body):
+    _guard(looks.card, body.get('look'))
+    _guard(deck.set_look, body.get('project'), body.get('look'))
+    return {'ok': True}
+
+
+@post('/api/ask')
+def ask_claude(query, body):
+    project_id = body.get('project')
+    data = _guard(deck.load, project_id)
+    notes = body.get('notes')
+    if not isinstance(notes, list) or not notes or len(notes) > 40:
+        raise ApiError(400, 'ask.bad-notes')
+    clean = []
+    for item in notes:
+        i, note = (item or {}).get('i'), (item or {}).get('note')
+        if not isinstance(i, int) or not 0 <= i <= len(data['slides']) or not isinstance(note, str) or not note.strip() or len(note) > 1000:
+            raise ApiError(400, 'ask.bad-notes')
+        clean.append({'i': i, 'note': note.strip()})
+    job = _job(project_id)
+    if job and job['state'] == 'running':
+        raise ApiError(409, 'busy', {'job': job['job']})
+    atomic_write(deck.folder(project_id) / 'notes.json', json.dumps(clean, ensure_ascii=False).encode('utf-8'))
+    return {'job': _guard(runner.start, project_id, 'notes')['job']}

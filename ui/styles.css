@@ -65,3 +65,24 @@ main { padding: 0 40px 80px; max-width: 1400px; margin: 0 auto; }
 .drop-hint { color: var(--muted); font-size: 15px; }
 .thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
 .thumbs img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+/* Editor */
+.ed-hint { color: var(--muted); margin: -10px 0 20px; }
+.ed-grid { display: grid; grid-template-columns: 200px 1fr 320px; gap: 24px; align-items: start; }
+.ed-rail { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; max-height: 76vh; overflow: auto; }
+.ed-rail li { position: relative; cursor: grab; border-radius: 12px; }
+.ed-rail li.on .frame { box-shadow: 0 0 0 2px var(--accent); }
+.ed-rail li.dragging { opacity: .4; }
+.ed-rail .no { position: absolute; top: 6px; inset-inline-start: 8px; font: 12px var(--mono); background: rgba(0,0,0,.6); color: #ccc; padding: 2px 7px; border-radius: 99px; }
+.ed-del { position: absolute; top: 6px; inset-inline-end: 6px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; opacity: 0; }
+.ed-rail li:hover .ed-del { opacity: 1; }
+.ed-main { display: flex; flex-direction: column; gap: 10px; }
+.ed-frame { border-radius: 14px; }
+.ed-main .ed-frame iframe { pointer-events: auto; }
+.ed-status { color: var(--muted); font: 13px var(--mono); min-height: 16px; }
+.ed-side .group { margin-top: 0; margin-bottom: 26px; }
+.ed-side label { display: block; font-family: var(--mono); font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+.ed-notes { resize: vertical; }
+.ed-looks { display: flex; flex-direction: column; gap: 8px; }
+.ed-look { display: flex; align-items: center; gap: 12px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; text-align: start; }
+.ed-look .sw { width: 34px; height: 22px; border-radius: 6px; background: linear-gradient(90deg, var(--bg) 0 55%, var(--ac) 55%); border: 1px solid #444; }
+.ed-look[aria-pressed="true"] { border-color: var(--accent); }

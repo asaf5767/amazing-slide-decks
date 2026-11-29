@@ -70,7 +70,8 @@
     const slides = Array.from(stage.querySelectorAll(':scope > .slide'));
     const dir = doc.documentElement.dir || 'ltr';
     const params = new URLSearchParams(root.location.search);
-    const isStatic = params.get('static') === '1';
+    const isEdit = params.get('edit') === '1';
+    const isStatic = params.get('static') === '1' || isEdit;
     const reduced = isStatic || (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const gsap = root.gsap;
     if (gsap) ['Flip', 'DrawSVGPlugin', 'MotionPathPlugin'].forEach((n) => root[n] && gsap.registerPlugin(root[n]));
@@ -263,8 +264,44 @@
     resize();
     render(null);
     root.DeckRuntime = { core, get state() { return state; }, go: (i, where) => apply(core.goto(state, i, where)), slides: slides.length };
+    if (isEdit) editMode(state.slide + 1);
   }
 
+
+
+  // Edit mode (?edit=1): the studio's editor shows a static slide whose text elements are
+  // contenteditable. The n-th editable element here is the n-th one in the slide's source
+  // (same rule as studio/editing.py); changes go to the parent window.
+  const EDIT_CLASSES = ['kicker', 'headline', 'lede', 'body', 'caption', 'quote', 'attribution'];
+  function isEditable(el) {
+    if (el.closest('figure, svg, .mock-code, .mock-terminal, [data-layer="bg"]')) return false;
+    const p = el.parentElement;
+    const self = EDIT_CLASSES.some((c) => el.classList.contains(c)) ||
+      (p && ((el.tagName === 'LI' && p.classList.contains('list')) || ((el.tagName === 'H3' || el.tagName === 'P') && p.classList.contains('card')) ||
+        (el.tagName === 'SPAN' && p.classList.contains('meta'))));
+    if (!self) return false;
+    for (let a = p; a && !a.classList.contains('slide'); a = a.parentElement) if (a.__editable) return false;
+    return true;
+  }
+  function editMode(slideNumber) {
+    const doc = root.document;
+    const slide = doc.querySelector('.slide.active');
+    if (!slide) return;
+    const nodes = Array.from(slide.querySelectorAll('*')).filter((el) => { const ok = isEditable(el); if (ok) el.__editable = true; return ok; });
+    const style = doc.createElement('style');
+    style.textContent = '[data-editable]{outline:2px dashed transparent;outline-offset:6px;border-radius:4px;cursor:text;transition:outline-color .15s}' +
+      '[data-editable]:hover{outline-color:rgba(127,127,127,.6)}[data-editable]:focus{outline-color:var(--accent,#d7ff3a)}';
+    doc.head.appendChild(style);
+    nodes.forEach((el, n) => {
+      el.setAttribute('contenteditable', 'true');
+      el.dataset.editable = String(n);
+      let timer = null;
+      const send = () => root.parent.postMessage({ type: 'deck-edit', slide: slideNumber, n, html: el.innerHTML }, '*');
+      el.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(send, 600); });
+      el.addEventListener('blur', () => { clearTimeout(timer); send(); });
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); el.blur(); } e.stopPropagation(); });
+    });
+  }
 
   function presenter() {
     const doc = root.document;

@@ -117,3 +117,38 @@ def set_look(project_id, slug):
     data = load(project_id)
     data['look'] = slug
     save(data)
+
+
+def set_notes(project_id, index, notes):
+    data = load(project_id)
+    if not isinstance(index, int) or not 1 <= index <= len(data['slides']) or not isinstance(notes, str) or len(notes) > 4000:
+        raise DeckError('deck.bad-slide')
+    data['slides'][index - 1]['notes'] = notes
+    save(data)
+
+
+def reorder(project_id, order):
+    data = load(project_id)
+    ids = [s['id'] for s in data['slides']]
+    if not isinstance(order, list) or sorted(order) != sorted(ids) or len(set(order)) != len(ids):
+        raise DeckError('deck.bad-order')
+    by_id = {s['id']: s for s in data['slides']}
+    data['slides'] = [by_id[i] for i in order]
+    save(data)
+
+
+def delete_slide(project_id, index):
+    """Removes the slide from the deck (its file stays on disk). A deck keeps at least one slide."""
+    data = load(project_id)
+    if not isinstance(index, int) or not 1 <= index <= len(data['slides']) or len(data['slides']) <= 1:
+        raise DeckError('deck.bad-slide')
+    data['slides'].pop(index - 1)
+    save(data)
+
+
+def slide_html(project_id, index):
+    data = load(project_id)
+    if not isinstance(index, int) or not 1 <= index <= len(data['slides']):
+        raise DeckError('deck.bad-slide')
+    record = data['slides'][index - 1]
+    return record, (folder(project_id) / record['file']).read_text(encoding='utf-8')

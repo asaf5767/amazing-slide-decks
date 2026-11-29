@@ -149,9 +149,11 @@
     if (teardown) { teardown(); teardown = null; }
     const hash = location.hash || '#/';
     const deck = hash.match(/^#\/deck\/([0-9a-f]{12})$/);
+    const edit = hash.match(/^#\/edit\/([0-9a-f]{12})$/);
     window.scrollTo(0, 0);
     if (hash === '#/new') newDeck();
     else if (deck) deckView(deck[1]);
+    else if (edit) teardown = DeckEditor.mount(app, edit[1], { api, t, toast });
     else home();
   }
 

@@ -18,6 +18,8 @@
             <span class="pill"><span class="dot"></span><span id="th-status"></span></span>
             <button class="btn ghost" id="th-replay" type="button" hidden>⟲ ${esc(t('deck.replay'))}</button>
             <button class="btn ghost" id="th-stop" type="button" hidden>${esc(t('deck.stop'))}</button>
+            <a class="btn ghost" id="th-edit" hidden>${esc(t('ed.edit'))}</a>
+            <a class="btn ghost" id="th-presenter" target="deck-presenter" hidden>${esc(t('ed.presenter'))}</a>
             <a class="btn" id="th-present" target="_blank" hidden>▶ ${esc(t('deck.present'))}</a>
           </div>
         </div>
@@ -189,6 +191,10 @@
       const present = $('#th-present');
       present.hidden = s.phase !== 'done';
       present.href = `/present/${id}`;
+      $('#th-edit').hidden = s.phase !== 'done';
+      $('#th-edit').href = `#/edit/${id}`;
+      $('#th-presenter').hidden = s.phase !== 'done';
+      $('#th-presenter').href = `/present/${id}?presenter=1`;
       $('#th-replay').hidden = !events.length || (job && job.state === 'running');
       $('#th-stop').hidden = !(job && job.state === 'running');
       const stopped = $('#th-stopped');

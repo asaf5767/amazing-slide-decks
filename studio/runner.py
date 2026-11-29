@@ -22,7 +22,7 @@ from studio import deck, events, paths, tools
 from studio.atomic import atomic_write
 from studio.paths import ROOT
 
-MODES = ('plan', 'build')
+MODES = ('plan', 'build', 'notes')
 PYTHONS = ('python', 'python3')
 HELPERS = ('scripts/event.py', 'scripts/slide.py', 'scripts/check_slides.py', 'scripts/directions.py')
 SECRET_RULES = ('Read(.env)', 'Read(.env.*)', 'Read(.[eE][nN][vV]*)', 'Edit(.env)', 'Edit(.env.*)', 'Edit(.[eE][nN][vV]*)')
@@ -35,7 +35,7 @@ SESSION_SETTINGS = '{"disableAllHooks":true,"autoMemoryEnabled":false}'
 TOOLS = 'Read,Glob,Grep,Edit,Write,Bash'
 NO_WRITE_IN_JOB = ('**/*.py', '**/*.pyc', '**/*.js', '**/*.mjs', '**/*.cjs', '**/*.bat', '**/*.cmd', '**/*.exe',
                    '**/*.ps1', '**/*.sh', '**/scripts/**', '**/CLAUDE*.md', '**/AGENTS.md', '**/.claude/**', '**/.mcp.json')
-OWNED = ('choice.json', 'events.jsonl')
+OWNED = ('choice.json', 'events.jsonl', 'notes.json')
 LANGUAGE_NAME = {'he': 'Hebrew', 'en': 'English'}
 KEEP_CLAUDE_CODE = ('CLAUDE_CODE_USE_', 'CLAUDE_CODE_SKIP_', 'CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CODE_CLIENT_',
                     'CLAUDE_CODE_API_KEY_HELPER_TTL_MS', 'CLAUDE_CODE_GIT_BASH_PATH')

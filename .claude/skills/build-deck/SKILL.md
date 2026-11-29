@@ -1,6 +1,6 @@
 ---
 name: build-deck
-description: Use when the deck studio sends "/build-deck projects/<id> plan" or "/build-deck projects/<id> build" (the studio's create button or a pasted request) to turn a person's topic or material into a presentation — first ideas, a story and three real opening-slide directions, then, after they pick one, the whole deck slide by slide with checks.
+description: Use when the deck studio sends "/build-deck projects/<id> plan|build|notes" (the studio's buttons or a pasted request) to turn a person's topic or material into a presentation — ideas, a story and three real opening-slide directions; after they pick one, the whole deck slide by slide with checks; later, their review notes applied slide by slide.
 ---
 
 # Build a deck
@@ -10,7 +10,7 @@ slide, real evidence, a committed look, motion that serves the point. The person
 technical and is **watching the Build Theater** — every event you write becomes an animation
 they see, so write events as you really do the work, never ahead of it and never invented.
 
-The request names the deck folder (`projects/<id>`), the mode (`plan` or `build`), the studio
+The request names the deck folder (`projects/<id>`), the mode (`plan`, `build` or `notes`), the studio
 folder and the reply language. Run helpers as `python "<studio>/scripts/<helper>.py" ...` (on a
 Mac without `python`, use `python3`). Pass the deck folder as `<studio>/projects/<id>`.
 Read and write only inside the deck folder. You cannot run other shell commands; use Read,
@@ -72,6 +72,15 @@ Glob and Write for files.
    on-accent slide at turning points), palette discipline and a strong last slide. Fix with
    `slide.py replace`.
 4. `event done {}`. Reply in one sentence that the deck is ready.
+
+## Notes mode
+
+The person reviewed the deck and asked for changes. Read `notes.json`
+(`[{"i": 3, "note": "..."}]`; `i: 0` is a note about the whole deck), `deck.json`, `outline.json`
+and the slides the notes touch, plus the look. For each note, in order: `event slide_started`,
+rewrite `drafts/NN.html`, `slide.py replace`, check and look at the PNG, `event slide_checked`
+(and `slide_fixed` after fixes). A whole-deck note may touch several slides — keep the story and
+look consistent. Change only what the notes ask for. Finish with `event done {}`.
 
 If something blocks you for good (material unreadable, a helper keeps failing), send
 `event failed {"reason": "<short, in the deck's language>"}` and stop.
