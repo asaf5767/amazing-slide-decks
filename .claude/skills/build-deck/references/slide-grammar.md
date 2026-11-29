@@ -33,7 +33,7 @@ Title, section and closing slides are the exceptions.
 | `l-number` | one number that proves the point | `.big-number` (+ `data-anim="count"`), a `.stack` with `.headline.md` + `.body` |
 | `l-grid` | 2–4 parallel items | `.headline`, `.cards` (`style="--cols:3"`) of `.card` (`.num`, `h3`, `p`) |
 | `l-quote` | a voice | `.quote`, `.attribution` |
-| `l-chart` | data | `.kicker`, `.headline.md`, `.evidence` holding `.bars` or an inline `<svg>` |
+| `l-chart` | data, process, comparison | `.kicker`, `.headline.md`, `.evidence` holding a `figure.viz` component, `.bars`, or a mockup |
 
 Building blocks anywhere: `.kicker` (small label, can hold `<span class="num">02</span>`),
 `.headline`, `.lede` (one supporting sentence), `.body`, `.caption`, `.accent` (accent-coloured

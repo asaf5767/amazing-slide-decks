@@ -52,9 +52,9 @@
   };
 
   const FROM = {
-    rise: { y: 48, opacity: 0 },
-    fade: { opacity: 0 },
-    scale: { scale: 0.92, opacity: 0 },
+    'rise': { y: 48, opacity: 0 },
+    'fade': { opacity: 0 },
+    'scale': { scale: 0.92, opacity: 0 },
   };
   const AMBIENT = ['float', 'pulse', 'kenburns'];
 

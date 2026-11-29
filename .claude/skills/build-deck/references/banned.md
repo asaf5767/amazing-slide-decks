@@ -16,6 +16,8 @@ Layout
 - Glassmorphism, drop shadows on everything, rounded-corner everything.
 - Topic headlines ("Overview", "Agenda", "Results", "Conclusion") on content slides.
 - Slides that are only a title and "Thank you" / "Questions?".
+- Content slides with no visual: two text-only content slides in a row.
+- Hand-drawn SVG charts when a component exists (use `data-viz`; it is designed, animated and checked).
 
 Text
 - Workflow text on slides: "Option A", style or template names, file names, notes to yourself,

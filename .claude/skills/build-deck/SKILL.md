@@ -24,21 +24,25 @@ Glob and Write for files.
 | `references/slide-grammar.md` | before writing any slide |
 | `references/banned.md` | before writing any slide, and when reviewing a PNG |
 | `references/motion.md` | when adding `data-anim` / `data-step` |
-| `references/visuals.md` | when a slide needs evidence: charts, diagrams, numbers, comparisons |
+| `references/visuals.md` | planning the story (every content slide needs a visual) and writing any slide |
+| `references/icons.md` | when labelling cards, steps or items with icons |
 | `references/directions.md` | plan mode, step 4 |
 | `<studio>/looks/<slug>/card.json` + `look.css` | choosing looks (plan) and before building (build) |
 
 ## Plan mode
 
-1. Read `deck.json` (title, lang, choices: audience, length, purpose, tone) and `material.md`.
-   Then `event material {"items": <number of distinct sections or paragraphs in the material>}`.
+1. Read `deck.json` (title, lang, choices: audience, length, purpose, tone) and `material.md`,
+   and **look at every image in `media/`** with Read (the logo is `media/logo.*`).
+   Then `event material {"items": <number of distinct sections or paragraphs in the material, plus images>}`.
 2. **Ideas.** Pull out the 20–60 ideas, facts, numbers, claims and stories in the material
    (for a bare topic, the ideas you would research and argue). Send them in batches of 4–8 as
    you find them: `event idea '["...", "..."]'`. Short, concrete, in the deck's language.
 3. **Story.** Choose exactly `choices.length` slides. Shape a narrative: tension → insight →
    proof → what to do. Each slide gets an **assertion headline** (a full sentence that states the
-   point, see slide-grammar.md) and one layout. Write `outline.json`
-   (`{"slides": [{"i": 1, "headline": "...", "layout": "l-title", "evidence": "..."}]}`) and
+   point, see slide-grammar.md), one layout and **one visual** (visuals.md: a component, a mockup,
+   one of their images, icons or a big number) plus where motion lands (motion.md, including 1–3
+   magic moves). Write `outline.json`
+   (`{"slides": [{"i": 1, "headline": "...", "layout": "l-title", "visual": "ring: 72% of teams", "motion": "words; key=num → slide 2"}]}`) and
    send `event outline {"slides": [{"i": 1, "headline": "..."}, ...]}`.
 4. **Three directions.** Follow `references/directions.md`: three real opening slides of *this*
    deck in three different looks, `directions/a.html`, `b.html`, `c.html` + `directions.json`.
@@ -75,6 +79,9 @@ If something blocks you for good (material unreadable, a helper keeps failing), 
 ## Non-negotiables
 
 - One idea per slide. Speaker decks (`purpose: present`): at most ~25 words of body text.
+- Visual first: every content slide shows something (visuals.md). A run of text-only slides is a failure.
+- Motion graphics are part of the design, not decoration: kinetic headlines on key slides, magic
+  move at the turning points, components that draw themselves (motion.md).
 - Every slide uses the shared grammar classes (slide-grammar.md) and the deck's look. No inline
   `font-family`, no external URLs, no `<script>`, no images you do not have.
 - Write natural, idiomatic text in the deck's language — never translated-sounding.
