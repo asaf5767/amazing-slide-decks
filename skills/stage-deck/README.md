@@ -6,7 +6,9 @@ A skill that lets any coding agent turn a folder of materials into a stunning sl
 
 ## Install
 
-Copy this folder to where your agent looks for skills:
+The easy way: paste the one-message install from the [repository README](../../README.en.md#install-with-one-message) into Claude Code (or any coding agent), and it installs the skill and what it needs, asking before each install.
+
+By hand, copy this folder to where your agent looks for skills:
 
 | Agent | Folder |
 |---|---|
