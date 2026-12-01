@@ -1,0 +1,16 @@
+.superpowers/
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+projects/*
+!projects/README.md
+logs/
+out/
+slidestudio/data/
+# Local agent worktrees, deck work folders and render output
+.claude/worktrees/
+.deck/
+*-render/
+# Stray file from a Windows-style "2>NUL" redirect in a POSIX shell
+/NUL

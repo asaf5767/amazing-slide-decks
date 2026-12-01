@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slide Studio</title>
+<link rel="stylesheet" href="/ui/app.css">
+<script src="/ui/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a href="#/" class="brand" dir="ltr" lang="en">Slide Studio</a>
+  <nav class="crumbs" id="crumbs" aria-label="שלבים"></nav>
+</header>
+
+<main id="app">
+  <section id="start" class="screen" hidden>
+    <h1>מה הסיפור בחומרים שלכם?</h1>
+    <p class="lede">גררו לכאן הערות, מצגת קודמת, גיליון נתונים וצילומי מסך. הסטודיו יקרא הכול, יציע סיפור, ויראה מאיפה הגיעה כל טענה.</p>
+    <label class="drop" id="drop">
+      <input type="file" id="pick" multiple>
+      <strong>גררו קבצים לכאן</strong>
+      <span>או לחצו כדי לבחור</span>
+      <span class="types">הערות (md, txt), PDF, PowerPoint, Excel, CSV, PNG, JPG</span>
+    </label>
+    <ul class="chosen" id="chosen"></ul>
+    <label class="field">
+      <span>למי ההרצאה ומה המטרה? <small>לא חובה</small></span>
+      <input id="brief" maxlength="300" placeholder="למשל: צוות ההנהלה, להחליט אם להרחיב את Pulse">
+    </label>
+    <fieldset class="authors" id="authors">
+      <legend>מי כותב את הסיפור?</legend>
+      <label class="choice"><input type="radio" name="author" value="claude" checked>
+        <span><strong>Claude</strong> קורא את החומרים, מסתכל על התמונות ומציע סיפור. הסטודיו בודק כל ציטוט ומספר מול הקבצים.</span></label>
+      <label class="choice"><input type="radio" name="author" value="rules">
+        <span><strong>בלי AI</strong> כללים קבועים: גרף אחד, הקפיצה הגדולה בו, וההערה שמסבירה אותה. מהיר, ושום דבר לא יוצא מהמחשב.</span></label>
+    </fieldset>
+    <div class="actions">
+      <button type="button" id="go" class="primary" disabled>מצאו את הסיפור</button>
+      <button type="button" id="sample" class="ghost">נסו עם חומרים לדוגמה</button>
+    </div>
+    <p class="note" id="privacy"></p>
+    <p class="error" id="start-error" role="alert" hidden></p>
+  </section>
+
+  <section id="board" class="screen" hidden>
+    <div class="job" id="job" hidden>
+      <h2 id="job-title">Claude כותב את לוח הסיפור</h2>
+      <ol class="job-events" id="job-events" aria-live="polite"></ol>
+      <p class="error" id="job-error" role="alert" hidden></p>
+      <div class="row">
+        <button type="button" id="job-cancel" class="ghost">ביטול</button>
+        <button type="button" id="job-retry" class="primary" hidden>לנסות שוב עם Claude</button>
+        <button type="button" id="job-rules" class="ghost" hidden>להמשיך בלי AI</button>
+      </div>
+    </div>
+    <div class="purpose">
+      <label for="purpose">על מה ההרצאה, לפי מה שקראתי</label>
+      <input id="purpose" maxlength="300">
+      <p class="hint" id="purpose-note"></p>
+    </div>
+    <div class="board-grid" id="board-grid">
+      <div>
+        <h2>הסיפור, שקף אחרי שקף</h2>
+        <ol class="beats" id="beats"></ol>
+        <h2>מה השארתי בחוץ, ולמה</h2>
+        <ul class="flags" id="flags"></ul>
+        <h2>מה קראתי</h2>
+        <ul class="files" id="files"></ul>
+      </div>
+      <aside class="preview-panel">
+        <h2>ככה הגרף ייראה על הבמה</h2>
+        <div class="seg" role="group" aria-label="רמת עיצוב" dir="ltr">
+          <button type="button" data-mode="quiet" lang="en">Quiet</button>
+          <button type="button" data-mode="stage" lang="en">Stage</button>
+        </div>
+        <div class="screen-frame"><iframe id="preview" title="תצוגה מקדימה של שקף הגרף"></iframe></div>
+        <div class="row">
+          <button type="button" id="p-next">השלב הבא</button>
+          <button type="button" id="p-replay" class="ghost">הפעלה חוזרת</button>
+        </div>
+        <p class="hint" id="preview-note"></p>
+        <button type="button" id="approve" class="primary wide">אישור ובניית המצגת</button>
+        <p class="error" id="board-error" role="alert" hidden></p>
+      </aside>
+    </div>
+  </section>
+
+  <section id="deck" class="screen" hidden>
+    <div class="deck-head">
+      <h1 id="deck-title"></h1>
+      <div class="seg" role="group" aria-label="רמת עיצוב" dir="ltr">
+        <button type="button" data-mode="quiet" lang="en">Quiet</button>
+        <button type="button" data-mode="stage" lang="en">Stage</button>
+      </div>
+      <a id="present" class="button primary" target="_blank" rel="noopener">הצגה</a>
+      <a id="download" class="button ghost">הורדת המצגת</a>
+    </div>
+    <div class="deck-grid">
+      <ol class="rail" id="rail" aria-label="שקפים"></ol>
+      <div class="work">
+        <div class="screen-frame big"><iframe id="slide-view" title="השקף הנבחר"></iframe></div>
+        <div class="row">
+          <button type="button" id="s-next">השלב הבא</button>
+          <button type="button" id="s-replay" class="ghost">הפעלה חוזרת</button>
+        </div>
+        <form id="edit" class="edit"></form>
+        <p class="toast" id="toast" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

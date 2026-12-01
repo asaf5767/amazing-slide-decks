@@ -1,0 +1,31 @@
+{
+  "title": "Offsite 2026",
+  "lang": "en",
+  "mode": "stage",
+  "theme": "forest",
+  "logo": "acme-logo.png",
+  "slides": [
+    { "kind": "title", "headline": "Offsite 2026", "sub": "What we made in two days",
+      "sources": [{ "file": "notes.md", "where": "L1", "quote": "Offsite 2026" }] },
+    { "kind": "photo", "headline": "60 people, two days, one room", "sub": "The whole company in one place.",
+      "image": "offsite.jpg", "focus": { "x": 0.3, "y": 0.6, "w": 0.4, "h": 0.25 },
+      "sources": [{ "file": "notes.md", "where": "L3", "quote": "60 people came to the offsite" }] },
+    { "kind": "photo", "headline": "The workshop produced 3 launch ideas", "sub": "Every team pitched one before lunch.",
+      "image": "team-day.jpg",
+      "sources": [{ "file": "notes.md", "where": "L4", "quote": "The workshop produced 3 launch ideas" }] },
+    { "kind": "gallery", "headline": "Two days in pictures",
+      "images": [
+        { "image": "IMG_0412.HEIC", "caption": "Morning kickoff" },
+        { "image": "workshop.webp", "caption": "The workshop" },
+        { "image": "loading.gif", "caption": "The demo that almost loaded" } ],
+      "sources": [{ "file": "notes.md", "where": "L4", "quote": "The workshop produced 3 launch ideas" }] },
+    { "kind": "evidence", "headline": "Checkout now fits on a phone", "image": "phone-checkout.png",
+      "focus": { "x": 0.05, "y": 0.88, "w": 0.9, "h": 0.07 },
+      "body": "Five steps on one screen, and the pay button where a thumb reaches it.",
+      "caption": "The new checkout flow",
+      "sources": [{ "file": "notes.md", "where": "L5", "quote": "New checkout flow on the phone" }] },
+    { "kind": "list", "headline": "Next: pick one idea by March",
+      "items": ["Review the 3 launch ideas", "Pick one by March"],
+      "sources": [{ "file": "notes.md", "where": "L6", "quote": "pick one idea by March" }] }
+  ]
+}
