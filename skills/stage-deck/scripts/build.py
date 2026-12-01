@@ -23,11 +23,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import images  # noqa: E402
 import materials  # noqa: E402
 from extract import read_folder  # noqa: E402
 
 SKILL = HERE.parent
-KINDS = ('title', 'statement', 'number', 'quote', 'photo', 'trend', 'bars', 'compare', 'evidence', 'timeline', 'steps', 'list')
+KINDS = ('title', 'statement', 'number', 'quote', 'photo', 'gallery', 'trend', 'bars', 'compare', 'evidence', 'timeline', 'steps', 'list')
 THEMES = ('violet', 'ocean', 'ember', 'forest', 'mono')
 MONTHS = {'ינואר', 'פברואר', 'מרץ', 'מרס', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר',
           'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
@@ -40,12 +41,12 @@ WORDS = {
 }
 # Rough one-line limits at the slide sizes; the render check is the real judge.
 LONG = {'title': 48, 'statement': 90, 'trend': 40, 'bars': 40, 'compare': 40, 'list': 40, 'evidence': 40, 'number': 70,
-        'photo': 70, 'timeline': 40, 'steps': 40}
+        'photo': 70, 'gallery': 40, 'timeline': 40, 'steps': 40}
 
 
 class Report:
     def __init__(self):
-        self.errors, self.warnings = [], []
+        self.errors, self.warnings, self.notes = [], [], []
 
     def error(self, where, text):
         self.errors.append(f'{where}: {text}')
@@ -188,7 +189,8 @@ def box(frac, size, keys, where, rep):
 def image(name, mats, where, rep):
     m = mats.find(name) if name else None
     if not m or m.get('kind') != 'image' or m['status'] != 'read':
-        rep.error(where, f'image {name!r} is not a readable PNG/JPEG in the materials')
+        why = f' ({m["reason"]})' if m and m['status'] != 'read' else ''
+        rep.error(where, f'image {name!r} is not a readable image in the materials{why}')
         return None
     return m
 
@@ -219,6 +221,16 @@ def build(deck, mats, rep):
         rep.error('deck', '"mode" must be "stage" or "quiet"')
     if deck.get('theme', 'violet') not in THEMES:
         rep.error('deck', f'"theme" must be one of: {", ".join(THEMES)}')
+    logo = None
+    if deck.get('logo'):
+        spec = deck['logo'] if isinstance(deck['logo'], dict) else {'image': deck['logo']}
+        m = image(spec.get('image'), mats, 'deck logo', rep)
+        if m:
+            plate = spec.get('plate')
+            if plate not in (None, True, False):
+                rep.warn('deck logo', '"plate" must be true or false; deciding automatically')
+                plate = None
+            logo = {'image': m['file'], 'imageSize': [m['width'], m['height']], 'plate': plate}
     raw = deck.get('slides')
     if not isinstance(raw, list) or not raw:
         rep.error('deck', '"slides" must be a non-empty list')
@@ -370,6 +382,26 @@ def build(deck, mats, rep):
                        focus=box(s['focus'], size, 'xywh', f'{where} focus', rep) if s.get('focus') else None)
             if max(size) < 1200:
                 rep.warn(where, f'{m["file"]} is only {size[0]}x{size[1]} px; it will look soft full screen (1600 px wide or more is best)')
+        elif kind == 'gallery':
+            pics = s.get('images') if isinstance(s.get('images'), list) else []
+            if not 2 <= len(pics) <= 4:
+                rep.error(where, '"images" needs 2 to 4 pictures')
+                continue
+            out['images'] = []
+            for k, pic in enumerate(pics):
+                pw = f'{where} image {k + 1}'
+                pic = pic if isinstance(pic, dict) else {'image': pic}
+                m = image(pic.get('image'), mats, pw, rep)
+                if not m:
+                    continue
+                files.append(m['file'])
+                size = [m['width'], m['height']]
+                out['images'].append({'image': m['file'], 'imageSize': size, 'caption': text(pic, 'caption', pw, rep, required=False, limit=80),
+                                      'focus': box(pic['focus'], size, 'xywh', f'{pw} focus', rep) if pic.get('focus') else None})
+                if max(size) < 700:
+                    rep.warn(pw, f'{m["file"]} is only {size[0]}x{size[1]} px; it may look soft')
+            if len(out['images']) != len(pics):
+                continue
         elif kind == 'quote':
             out['quote'] = text(s, 'quote', where, rep, limit=260)
             out['by'] = text(s, 'by', where, rep, limit=100)
@@ -422,6 +454,7 @@ def build(deck, mats, rep):
         shown += out.get('items', []) if kind == 'list' else []
         shown += [it.get(k) or '' for it in out.get('items', []) if kind in ('timeline', 'steps') for k in ('date', 'title', 'detail')]
         shown += [x for p in out.get('panels', []) for x in (p['label'], p['caption'])]
+        shown += [p['caption'] for p in out.get('images', []) if kind == 'gallery']
         visible.append((where, shown, out))
 
     # Numbers on slides must come from the materials or follow from the slide data.
@@ -437,17 +470,47 @@ def build(deck, mats, rep):
         if kinds[i] == kinds[i + 1] == kinds[i + 2] and kinds[i] not in ('statement',):
             rep.warn(f'slides {i + 1}-{i + 3}', f'three "{kinds[i]}" slides in a row; vary the rhythm')
     return {'title': title, 'lang': lang, 'dir': 'rtl' if lang == 'he' else 'ltr', 'mode': deck.get('mode', 'stage'),
-            'theme': deck.get('theme', 'violet'), 'slides': slides}
+            'theme': deck.get('theme', 'violet'), 'logo': logo, 'slides': slides}
 
 
-def html(resolved, mats, mode=None):
-    images = {}
+def embed_images(resolved, mats, rep=None):
+    """Every picture the deck shows, prepared for its largest use, as data URIs."""
+    roles = {}
+    def want(name, role):  # an image used twice is prepared for its larger use
+        if name and (name not in roles or images.LIMITS[role] > images.LIMITS[roles[name]]):
+            roles[name] = role
     for s in resolved['slides']:
-        for name in [s.get('image')] + [p['image'] for p in s.get('panels', [])]:
-            if name and name not in images:
-                m = mats.by_path[name]
-                blob = (mats.folder / name).read_bytes()
-                images[name] = f'data:{m["mime"]};base64,{base64.b64encode(blob).decode("ascii")}'
+        if s.get('image'):
+            want(s['image'], 'photo' if s['kind'] == 'photo' else 'shot')
+        for p in s.get('panels', []):
+            want(p['image'], 'shot')
+        for p in s.get('images', []) if s['kind'] == 'gallery' else []:
+            want(p['image'], 'gallery')
+    if resolved.get('logo'):
+        want(resolved['logo']['image'], 'logo')
+    uris, total = {}, 0
+    for name, role in roles.items():
+        m = mats.by_path[name]
+        mime, data, notes, tone = images.prepare((mats.folder / name).read_bytes(), m, role)
+        uris[name] = f'data:{mime};base64,{base64.b64encode(data).decode("ascii")}'
+        total += len(data)
+        if resolved.get('logo') and resolved['logo']['image'] == name:
+            resolved['logo']['tone'] = tone
+        if rep is not None:
+            if notes:
+                rep.notes.append(f'{name}: {", ".join(notes)}')
+            if m.get('gps') and 'removed its location data' not in notes:
+                rep.warn(name, 'this photo contains its location (GPS). Install Pillow (pip install pillow) so the build removes it, '
+                               'or remove it before sharing the deck')
+            if m.get('animated') and len(data) > 6_000_000:
+                rep.warn(name, f'an animated image of {len(data) // 2**20} MB makes the deck heavy; a shorter or smaller one is better')
+    if rep is not None and total > 30_000_000:
+        rep.warn('deck', f'the images add {total // 2**20} MB; install Pillow (pip install pillow) so the build can shrink them')
+    return uris
+
+
+def html(resolved, mats, mode=None, rep=None):
+    images = embed_images(resolved, mats, rep)
     font = base64.b64encode((SKILL / 'assets' / 'heebo.woff').read_bytes()).decode('ascii')
     css = ('@font-face{font-family:Heebo;src:url(data:font/woff;base64,' + font + ') format("woff");font-weight:100 900;font-display:block}'
            + (SKILL / 'runtime' / 'deck.css').read_text(encoding='utf-8'))
@@ -491,8 +554,9 @@ def main():
     if rep.errors or not resolved or not resolved['slides']:
         print(f'Not built: {len(rep.errors)} error(s).')
         sys.exit(1)
+    warned = list(rep.warnings)
     out = Path(args.out) if args.out else deck_path.with_suffix('.html')
-    out.write_text(html(resolved, mats), encoding='utf-8')
+    out.write_text(html(resolved, mats, rep=rep), encoding='utf-8')
     notes = out.with_name(out.stem + '-notes.md')
     notes.write_text(notes_md(resolved), encoding='utf-8')
     def clicks(s):
@@ -502,6 +566,10 @@ def main():
             return len(s['items'])
         return 2 if s['kind'] == 'compare' else 1
     steps = sum(clicks(s) for s in resolved['slides'])
+    for line in rep.notes:
+        print(f'IMAGE   {line}')
+    for line in rep.warnings[len(warned):]:
+        print(f'WARNING {line}')
     print(f'Built {out} ({out.stat().st_size // 1024} KB): {len(resolved["slides"])} slides, {steps} clicks. Notes: {notes.name}')
     if rep.warnings:
         print(f'{len(rep.warnings)} warning(s) to fix or justify.')

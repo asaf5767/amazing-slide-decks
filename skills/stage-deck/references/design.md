@@ -29,6 +29,7 @@ A shape that works for most talks of 6 to 10 slides:
 |---|---|
 | one figure ("2.4× more", "+25 points") | **number** |
 | a feeling, a place, a product, people | **photo** (full bleed) |
+| what a day, an event or a team looked like, in a few shots | **gallery** (2 to 4, the best ones only) |
 | someone's exact words that say it better than you could | **quote** |
 | what happened when, and which moment mattered | **timeline** with `highlight` |
 | how something works, in order | **steps** (`reveal: "each"` to walk the room through it) |

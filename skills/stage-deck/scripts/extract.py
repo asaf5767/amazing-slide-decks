@@ -55,7 +55,15 @@ def to_markdown(items):
         elif kind == 'pdf':
             out += [f'Page {n}: {text}' for n, text in enumerate(m['pages'], 1) if text]
         elif kind == 'image':
-            out.append(f'Image, {m["width"]}x{m["height"]} px. Look at it.')
+            shape = 'portrait' if m['height'] > m['width'] * 1.05 else ('square' if m['height'] > m['width'] * .95 else 'landscape')
+            notes = [m['format'].upper(), shape]
+            if m.get('orientation', 1) != 1:
+                notes.append('a phone photo stored sideways; the size given is upright, and the build turns it')
+            if m.get('animated'):
+                notes.append('animated')
+            if m['format'] == 'svg':
+                notes.append('vector: a logo or diagram, sharp at any size')
+            out.append(f'Image, {m["width"]}x{m["height"]} px ({", ".join(notes)}). Look at it.')
         out.append('')
     return '\n'.join(out)
 

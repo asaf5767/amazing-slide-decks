@@ -8,14 +8,16 @@ import csv
 import hashlib
 import io
 import re
-import struct
 import zipfile
 from pathlib import PurePath
 from xml.etree import ElementTree as ET
 
+import images
+
 MAX_FILE = 15 * 1024 * 1024
+MAX_IMAGE = 40 * 1024 * 1024  # phone photos can be large; the build shrinks them
 MAX_UNZIPPED = 60 * 1024 * 1024
-IMAGE_TYPES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
+IMAGE_TYPES = images.TYPES
 NS = {
     'm': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
     'r': 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
@@ -37,8 +39,8 @@ def read(name, blob):
     name = safe_name(name)
     ext = PurePath(name).suffix.lower()
     item = {'file': name, 'size': len(blob), 'sha256': hashlib.sha256(blob).hexdigest()}
-    if len(blob) > MAX_FILE:
-        return {**item, 'status': 'unread', 'reason': 'larger than 15 MB'}
+    if len(blob) > (MAX_IMAGE if ext in IMAGE_TYPES else MAX_FILE):
+        return {**item, 'status': 'unread', 'reason': f'larger than {(MAX_IMAGE if ext in IMAGE_TYPES else MAX_FILE) // 2**20} MB'}
     try:
         if ext in ('.md', '.txt'):
             return {**item, 'status': 'read', 'kind': 'text', 'lines': _text(blob).splitlines()}
@@ -53,13 +55,14 @@ def read(name, blob):
         if ext == '.pdf':
             return _pdf(item, blob)
         if ext in IMAGE_TYPES:
-            size = image_size(blob, ext)
-            if not size:
-                return {**item, 'status': 'unread', 'reason': 'not a valid PNG or JPEG image'}
-            return {**item, 'status': 'read', 'kind': 'image', 'mime': IMAGE_TYPES[ext], 'width': size[0], 'height': size[1]}
+            found = images.info(blob, ext)
+            if 'error' in found:
+                return {**item, 'status': 'unread', 'reason': found['error']}
+            return {**item, 'status': 'read', 'kind': 'image', **found}
     except (zipfile.BadZipFile, ET.ParseError, KeyError, ValueError, UnicodeDecodeError, csv.Error):
         return {**item, 'status': 'unread', 'reason': 'could not be opened; it may be damaged'}
-    return {**item, 'status': 'unread', 'reason': 'file type not supported (supported: .md .txt .csv .xlsx .pptx .pdf .png .jpg)'}
+    return {**item, 'status': 'unread', 'reason': 'file type not supported (supported: .md .txt .csv .xlsx .pptx .pdf '
+                                                   '.png .jpg .webp .gif .svg .heic)'}
 
 
 def _text(blob):
@@ -169,19 +172,6 @@ def _pdf(item, blob):
 
 
 def image_size(blob, ext):
-    if ext == '.png':
-        if blob[:8] != b'\x89PNG\r\n\x1a\n' or blob[12:16] != b'IHDR':
-            return None
-        return struct.unpack('>II', blob[16:24])
-    if blob[:2] != b'\xff\xd8':
-        return None
-    i = 2
-    while i + 9 < len(blob):
-        if blob[i] != 0xFF:
-            return None
-        marker, length = blob[i + 1], struct.unpack('>H', blob[i + 2:i + 4])[0]
-        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
-            h, w = struct.unpack('>HH', blob[i + 5:i + 9])
-            return w, h
-        i += 2 + length
-    return None
+    """(width, height) as displayed, or None. Kept for callers that only need the size."""
+    found = images.info(blob, ext)
+    return None if not found or 'error' in found else (found['width'], found['height'])

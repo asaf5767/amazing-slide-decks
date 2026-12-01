@@ -236,3 +236,44 @@ h1, h2, p, figure, ol, ul { margin: 0; }
 /* Title motif: arcs drawn in from the far corner */
 .k-title .arcs { position: absolute; top: -260px; inset-inline-end: -260px; width: 1000px; height: 1000px; color: var(--line); opacity: .5; pointer-events: none; }
 .k-title .arcs circle { fill: none; stroke: currentColor; stroke-dasharray: 1; stroke-dashoffset: 0; }
+
+/* Logo: big on the title, small beside the slide number. A plate keeps it visible when its
+   marks match the background: dark logos on Stage, light logos on Quiet. */
+.foot .end { display: inline-flex; align-items: center; gap: 22px; }
+.logo { display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; }
+.logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.logo.small { height: 40px; max-width: 200px; }
+.logo.big { height: 110px; max-width: 460px; margin-bottom: 44px; }
+#stage[data-mode="stage"]:is([data-logo="dark"], [data-logo="mid"], [data-logo="plate"]) .logo,
+#stage[data-mode="quiet"]:is([data-logo="light"], [data-logo="plate"]) .logo { padding: 8px 14px; box-sizing: content-box; }
+#stage[data-mode="stage"]:is([data-logo="dark"], [data-logo="mid"], [data-logo="plate"]) .logo { background: rgb(255 255 255 / .94); }
+#stage[data-mode="quiet"]:is([data-logo="light"], [data-logo="plate"]) .logo { background: #1e1a33; }
+#stage .logo.big { border-radius: 18px; }
+#stage:is([data-logo="dark"], [data-logo="mid"], [data-logo="plate"], [data-logo="light"]) .logo.big { padding: 18px 26px; }
+#stage[data-logo="boxed"] .logo { overflow: hidden; }
+
+/* Gallery: two to four of the person's pictures, side by side */
+.k-gallery .headline { position: absolute; top: 150px; inset-inline-start: 120px; width: 1680px; font-size: var(--display); white-space: nowrap; }
+.gallery { position: absolute; top: 330px; inset-inline: 120px; display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 36px; }
+.k-gallery.n2 .gallery { --n: 2; } .k-gallery.n3 .gallery { --n: 3; } .k-gallery.n4 .gallery { --n: 4; gap: 28px; }
+.gallery figure { margin: 0; }
+.gallery .pic { position: relative; overflow: hidden; border-radius: 20px; height: 560px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.k-gallery.n2 .pic { height: 580px; } .k-gallery.n4 .pic { height: 520px; }
+.gallery img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gallery figcaption { margin-top: 20px; font-size: 32px; font-weight: 600; line-height: 1.3; }
+[data-mode="stage"] .gallery .pic { box-shadow: 0 30px 70px rgb(0 0 0 / .45); }
+
+/* Portrait photo: the picture takes the far side, the words sit beside it */
+.k-photo.portrait { background: var(--glow), var(--bg); }
+.k-photo.portrait .photo { inset-inline-start: auto; width: 44%; }
+.k-photo.portrait .scrim { display: none; }
+.k-photo.portrait .text { inset-inline-start: 120px; inset-inline-end: auto; width: 840px; bottom: auto; top: 50%; transform: translateY(-50%); }
+.k-photo.portrait .headline { width: auto; color: var(--ink); text-shadow: none; }
+.k-photo.portrait .sub { width: auto; color: var(--muted); }
+.k-photo.portrait .foot { inset-inline-end: calc(44% + 60px); color: var(--muted); }
+
+/* A tall phone screenshot on an evidence slide */
+.shot.tall { top: 120px; }
+/* Over a full-bleed photo the footer sits on the dark scrim in both looks, so a dark logo needs its plate there too. */
+#stage:is([data-logo="dark"], [data-logo="mid"], [data-logo="plate"]) .k-photo:not(.portrait) .logo { padding: 8px 14px; box-sizing: content-box; background: rgb(255 255 255 / .94); }
+#stage[data-mode="quiet"][data-logo="light"] .k-photo:not(.portrait) .logo { padding: 0; background: none; }

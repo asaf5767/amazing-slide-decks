@@ -23,6 +23,29 @@
 | `mono` | greys with one red highlight | serious, editorial, board rooms |
 
 - Every slide has `notes` (what the presenter says, 2 to 3 sentences; written to `<name>-notes.md`) and `sources`.
+- `logo` (optional): the person's logo file from the materials (PNG with transparency or SVG is best). It appears large on the title slide and small beside the slide number on every other slide. If it would disappear against the background (dark marks on dark Stage), it gets a white plate automatically; force this with `"logo": { "image": "logo.png", "plate": true }`, or turn it off with `"plate": false`.
+
+## Pictures
+
+The person's own pictures make a deck theirs. Every picture in the materials folder can be used: PNG, JPG, WebP, GIF (animated too), SVG, and iPhone HEIC photos (HEIC needs `pip install pillow-heif`; extract.py says so if it's missing).
+
+When building, with Pillow installed (`pip install pillow`), the build:
+- turns phone photos stored sideways upright (extract.py already reports their upright size);
+- shrinks large photos to what a slide needs, so a deck of phone photos stays a few MB;
+- converts HEIC to JPEG, which every browser can show;
+- **removes location (GPS) and other hidden data** from photos, so the shared deck doesn't reveal where they were taken.
+
+Without Pillow, pictures go in as they are, and the build warns about any photo that carries its location.
+
+Where pictures go:
+
+| The picture | Slide |
+|---|---|
+| one strong photo of people, a place or a product | **photo** (full bleed; a portrait photo takes the far half of the slide instead) |
+| 2 to 4 photos that belong together | **gallery** |
+| a screenshot that proves a point, with the part to notice | **evidence** (a tall phone screenshot gets a tall frame) |
+| before and after | **compare** |
+| the logo | deck `logo` |
 
 ## Sources
 
@@ -113,7 +136,16 @@ A real screenshot or photo, with the story beside it. `focus` outlines the part 
   "sub": "A start screen with three steps, instead of an empty home screen.",
   "image": "start-screen-may.png", "focus": { "x": 310, "y": 251, "w": 910, "h": 92 } }
 ```
-The picture fills the whole slide; the point is written over its darkened lower part. The camera pushes slowly toward `focus` (optional: the part of the picture to keep in frame). Best with a photo of people, a place or a product: the slide that makes a room feel something. Use an image at least 1600 px wide; the build warns when it will look soft. Keep the important part of the picture in the top half, where the text doesn't cover it.
+The picture fills the whole slide; the point is written over its darkened lower part. The camera pushes slowly toward `focus` (optional: the part of the picture to keep in frame). Best with a photo of people, a place or a product: the slide that makes a room feel something. Use an image at least 1600 px wide; the build warns when it will look soft. Keep the important part of the picture in the top half, where the text doesn't cover it. A **portrait** photo (taller than wide) is not cropped to a strip: it fills the far half of the slide and the words sit beside it.
+
+### gallery (1 click)
+```json
+{ "kind": "gallery", "headline": "Two days in pictures", "images": [
+  { "image": "IMG_0412.HEIC", "caption": "Morning kickoff" },
+  { "image": "workshop.webp", "caption": "The workshop", "focus": { "x": 0.2, "y": 0.1, "w": 0.6, "h": 0.6 } },
+  { "image": "demo.gif", "caption": "The demo" } ] }
+```
+2 to 4 pictures side by side, each rising in with a slow zoom. Pictures are cropped to fill equal frames; `focus` keeps a part of a picture in frame. Captions are optional and short.
 
 ### quote (1 click)
 ```json

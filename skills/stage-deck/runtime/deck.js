@@ -105,8 +105,19 @@
       sources.append(T.source);
       slide.sources.forEach((f, n) => { if (n) sources.append(', '); sources.append(h('bdi', { dir: 'ltr', text: f })); });
     }
-    el.append(h('footer', { class: 'foot' }, sources, h('span', { dir: 'ltr', text: `${slide.number || i + 1} / ${deck.total || deck.slides.length}` })));
+    const end = h('span', { class: 'end' });
+    if (deck.logo && images[deck.logo.image] && kind !== 'k-title') end.append(logoMark('small'));
+    end.append(h('span', { dir: 'ltr', text: `${slide.number || i + 1} / ${deck.total || deck.slides.length}` }));
+    el.append(h('footer', { class: 'foot' }, sources, end));
     return el;
+  }
+  // The person's logo: big on the title, small in every footer. On a background where it would
+  // disappear (dark marks on Stage, light marks on Quiet), it sits on a plate.
+  function logoMark(size) {
+    const [w, hh] = deck.logo.imageSize;
+    const box = h('span', { class: `logo ${size}` }, h('img', { src: images[deck.logo.image], alt: '' }));
+    box.style.aspectRatio = `${w} / ${hh}`;
+    return box;
   }
   const one = (stage, quiet = () => {}) => ({ steps: 1, stage: [stage], quiet: [quiet] });
 
@@ -134,10 +145,12 @@
     const sub = h('p', { class: 'sub', text: slide.sub || '' });
     const arcs = s('svg', { class: 'arcs', viewBox: '0 0 1000 1000', 'aria-hidden': 'true' });
     [[500, 3], [400, 2], [300, 1.5], [200, 1]].forEach(([r, w]) => s('circle', { cx: 500, cy: 500, r, 'stroke-width': w * 2, pathLength: 1 }, arcs));
-    el.append(arcs, h('div', { class: 'stack' }, head, rule, sub));
+    const mark = deck.logo && images[deck.logo.image] ? logoMark('big') : null;
+    el.append(arcs, h('div', { class: 'stack' }, mark, head, rule, sub));
     rule.style.transformOrigin = DIR === 'rtl' ? 'right' : 'left';
     return { el, fit: () => fitText(head, 2), ...one((t0) => {
       arcs.querySelectorAll('circle').forEach((c, n) => from(c, { strokeDashoffset: 1 }, { duration: 1800, delay: t0 + n * 140, easing: 'cubic-bezier(.45,0,.2,1)' }));
+      if (mark) from(mark, { opacity: 0, transform: 'translateY(-14px)' }, { duration: 600, delay: t0 });
       rise(head, t0);
       from(rule, { transform: 'scaleX(0)' }, { duration: 700, delay: t0 + 350, easing: IN_OUT });
       from(sub, { opacity: 0, transform: 'translateY(16px)' }, { duration: 600, delay: t0 + 550 });
@@ -437,7 +450,10 @@
     const fig = h('figure', { class: 'shot' });
     let ring, cursor;
     if (slide.image && images[slide.image] && slide.imageSize) {
-      const f = imageFrame(slide.image, slide.imageSize, [1000, 650]);
+      // A tall phone screenshot gets more height; it is narrow anyway.
+      const tall = slide.imageSize[1] > slide.imageSize[0] * 1.2;
+      const f = imageFrame(slide.image, slide.imageSize, tall ? [1000, 770] : [1000, 650]);
+      if (tall) fig.classList.add('tall');
       fig.style.width = `${f.width}px`;
       fig.append(f.el);
       if (slide.focus && slide.highlight !== false) ring = ringOn(f.el, slide.focus, f.scale);
@@ -512,6 +528,10 @@
     const [w, hh] = slide.imageSize;
     const f = slide.focus;
     const cx = f ? (f.x + f.w / 2) / w * 100 : 50, cy = f ? (f.y + f.h / 2) / hh * 100 : 40;
+    // A portrait photo would lose most of itself cropped to 16:9: it takes the far half of the
+    // slide instead, and the words sit beside it.
+    const portrait = hh > w * 1.05;
+    if (portrait) el.classList.add('portrait');
     const img = h('img', { src: images[slide.image], alt: '' });
     img.style.objectPosition = `${cx}% ${cy}%`;
     img.style.transformOrigin = `${cx}% ${cy}%`;
@@ -520,12 +540,39 @@
     const sub = slide.sub ? h('p', { class: 'sub', text: slide.sub }) : null;
     el.prepend(wrap, h('div', { class: 'scrim', 'aria-hidden': 'true' }));
     el.append(h('div', { class: 'text' }, head, sub));
-    return { el, fit: () => fitText(head, 2), ...one((t0) => {
+    return { el, fit: () => fitText(head, portrait ? 4 : 2), ...one((t0) => {
       // A slow push toward the picture's focal point, then the words land on it.
       from(img, { transform: 'scale(1.14)' }, { duration: 2600, delay: t0, easing: 'cubic-bezier(.16,1,.3,1)' });
       from(wrap, { opacity: 0 }, { duration: 500, delay: t0 });
       rise(head, t0 + 450);
       if (sub) from(sub, { opacity: 0, transform: 'translateY(16px)' }, { duration: 600, delay: t0 + 950 });
+    }) };
+  }
+
+  function gallerySlide(slide, i) {
+    const n = slide.images.length;
+    const el = frame(slide, i, `k-gallery n${n}`);
+    const head = words(h('h1', { class: 'headline' }), slide.headline);
+    const row = h('div', { class: 'gallery' });
+    const figs = slide.images.map((p) => {
+      const [w, hh] = p.imageSize;
+      const f = p.focus;
+      const img = h('img', { src: images[p.image], alt: p.caption || '' });
+      img.style.objectPosition = `${f ? (f.x + f.w / 2) / w * 100 : 50}% ${f ? (f.y + f.h / 2) / hh * 100 : 40}%`;
+      const fig = h('figure', {}, h('div', { class: 'pic' }, img), p.caption ? h('figcaption', { text: p.caption }) : null);
+      row.append(fig);
+      return fig;
+    });
+    el.append(head, row);
+    return { el, fit: () => fitText(head, 1), ...one((t0) => {
+      rise(head, t0);
+      figs.forEach((fig, k) => {
+        const at = t0 + 380 + k * 160;
+        const pic = fig.querySelector('.pic'), img = fig.querySelector('img'), cap = fig.querySelector('figcaption');
+        from(pic, { opacity: 0, transform: 'translateY(60px)' }, { duration: 750, delay: at });
+        from(img, { transform: 'scale(1.18)' }, { duration: 1600, delay: at, easing: 'cubic-bezier(.16,1,.3,1)' });
+        if (cap) from(cap, { opacity: 0 }, { duration: 400, delay: at + 450 });
+      });
     }) };
   }
 
@@ -609,7 +656,7 @@
     return { el, steps: stage.length, stage, quiet, fit: () => { fitText(head, 1); boxes.forEach((b) => fitText(b.querySelector('.title'), 2)); } };
   }
 
-  const KINDS = { title: titleSlide, statement: statementSlide, number: numberSlide, quote: quoteSlide, photo: photoSlide, trend: trendSlide,
+  const KINDS = { title: titleSlide, statement: statementSlide, number: numberSlide, quote: quoteSlide, photo: photoSlide, gallery: gallerySlide, trend: trendSlide,
     bars: barsSlide, compare: compareSlide, evidence: evidenceSlide, timeline: timelineSlide, steps: stepsSlide, list: listSlide };
 
   // ---- build the stage ----------------------------------------------------------------
@@ -619,6 +666,10 @@
   const viewer = h('main', { id: 'viewer', 'aria-label': deck.title });
   const stage = h('div', { id: 'stage' });
   if (deck.theme && deck.theme !== 'violet') stage.dataset.theme = deck.theme;
+  if (deck.logo) {
+    const tone = deck.logo.plate === true ? 'plate' : deck.logo.plate === false ? 'bare' : (deck.logo.tone || 'dark');
+    stage.dataset.logo = tone;
+  }
   viewer.append(stage);
   document.body.append(viewer);
   const built = deck.slides.map((slide, n) => {

@@ -14,7 +14,7 @@ Copy this folder to where your agent looks for skills:
 | GitHub Copilot | `~/.copilot/skills/stage-deck` or `<project>/.github/skills/stage-deck` |
 | Any other agent | anywhere; tell it: "Follow `<path>/stage-deck/SKILL.md`" |
 
-Needs Python 3.10+, Node 22+, and Chrome, Edge or Chromium. `pip install pypdf` to read PDFs.
+Needs Python 3.10+, Node 22+, and Chrome, Edge or Chromium. Optional: `pip install pillow pillow-heif pypdf` to shrink, straighten and strip location data from photos, to read iPhone HEIC photos, and to read PDFs.
 
 ## Use
 
@@ -31,14 +31,15 @@ Presenting: Space or → for the next click, ← to go back, F for full screen. 
 | `SKILL.md` | The workflow and rules the agent follows |
 | `references/deck-format.md` | `deck.json`: the slide kinds and their fields |
 | `references/design.md` | How to find the story, pick slides, write, and review |
-| `scripts/extract.py` | Materials → text with locators (notes, CSV, Excel, PowerPoint, PDF, images) |
+| `scripts/extract.py` | Materials → text with locators (notes, CSV, Excel, PowerPoint, PDF, pictures) |
+| `scripts/images.py` | Picture formats, upright size, location data; prepares each picture for the deck |
 | `scripts/build.py` | Checks `deck.json` against the files, builds the single-file deck |
 | `scripts/render.mjs` | Plays every click offline in Chrome; screenshots and a layout check |
 | `runtime/` | The deck player (HTML/CSS/JS, no dependencies) |
 | `assets/` | Heebo (Hebrew + Latin, SIL Open Font License) |
 | `examples/` | Sample materials and the deck built from them |
 
-Slide kinds: title, statement, number, photo, quote, timeline, steps, trend, bars, compare, evidence, list. Themes: violet, ocean, ember, forest, mono (each with a dark Stage and a light Quiet look). Hebrew and English, with right-to-left layout handled throughout.
+Slide kinds: title, statement, number, photo, gallery, quote, timeline, steps, trend, bars, compare, evidence, list. Themes: violet, ocean, ember, forest, mono (each with a dark Stage and a light Quiet look). Your own pictures (PNG, JPG, WebP, GIF, SVG, HEIC) and logo. Hebrew and English, with right-to-left layout handled throughout.
 
 ## Tests
 
@@ -46,4 +47,4 @@ Slide kinds: title, statement, number, photo, quote, timeline, steps, trend, bar
 python -m unittest discover -s tests
 ```
 
-Builds both sample decks (Hebrew and English), checks that invented numbers, wrong quotes and bad references are caught, and renders every click with the layout check (skipped without Node 22 and a Chromium browser).
+Builds both sample decks (Hebrew and English), checks that invented numbers, wrong quotes and bad references are caught, checks the picture handling (phone rotation, location removal, shrinking, WebP/GIF/SVG/HEIC, logo and gallery), and renders every click with the layout check (skipped without Node 22 and a Chromium browser; HEIC tests need `pillow-heif`).
