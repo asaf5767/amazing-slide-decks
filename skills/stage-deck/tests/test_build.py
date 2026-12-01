@@ -69,8 +69,16 @@ class BuildTests(unittest.TestCase):
     def test_derived_numbers_pass(self):
         deck = copy.deepcopy(PULSE)
         at(deck, 'trend')['headline'] = 'פי 2.4, ועלייה של 139%'  # 43/18 and (43-18)/18
+        at(deck, 'evidence')['body'] = 'במאי השימוש קפץ ב־10 נקודות.'  # one month to the next
         _, rep = check(deck)
         self.assertFalse(any('numbers not found' in w for w in rep.warnings), rep.warnings)
+
+    def test_numbers_from_unrelated_pairs_are_caught(self):
+        # 50 is the percent change between two points nobody compares; deriving from every pair let it pass.
+        deck = copy.deepcopy(PULSE)
+        at(deck, 'evidence')['body'] = 'בזכותו השימוש קפץ ב־50 נקודות.'
+        _, rep = check(deck)
+        self.assertTrue(any('50' in w and 'numbers not found' in w for w in rep.warnings), rep.warnings)
 
     def test_errors_stop_the_build(self):
         cases = {

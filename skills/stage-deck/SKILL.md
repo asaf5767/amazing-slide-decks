@@ -24,7 +24,7 @@ Needs Python 3.10+, Node 22+, and Chrome, Edge or Chromium (set `CHROME_PATH` if
 
 ## Rules
 
-- **Never type data.** Chart, bar and number slides point at a spreadsheet or CSV column; the build reads the values. Any other number on a slide must appear in the materials, or follow from slide data (a difference, ratio or percent change).
+- **Never type data.** Chart, bar and number slides point at a spreadsheet or CSV column; the build reads the values. Any other number on a slide must appear in the materials, or follow from slide data: the change or percent change from one point to the next, or the change, ratio or percent change between first and last, lowest and highest, or a highlighted label and the lowest or highest.
 - **Quote exactly.** Every source quote is copied from materials.md, or describes what an image shows. Never cite a file that wasn't read.
 - **Timing is not cause.** If two things happened together, say so and add a caveat; don't claim one caused the other.
 - **Don't ship a deck the render check fails**, and don't ship one you haven't looked at.

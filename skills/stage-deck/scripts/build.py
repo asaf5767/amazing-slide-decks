@@ -154,18 +154,31 @@ def resolve_data(ref, mats, where, rep):
 
 
 def derived(series):
+    """Numbers a talk states about its own charts: each value and the count; the change and percent
+    change from each point to the next; and every change, ratio and percent change between first and
+    last, lowest and highest, and a highlighted label and the lowest or highest. Not every pair: that
+    let about half of all whole numbers pass as 'from the data'."""
     out = set()
+
+    def add(a, b, both):
+        d = b - a
+        out.update({round(d, 1), round(abs(d), 1), round(abs(d))})
+        for x, y in ((a, b), (b, a)) if both else ((a, b),):
+            if x:
+                for r in ((y - x) / x * 100,) + ((y / x,) if both else ()):
+                    out.update({round(r, 1), round(r), round(abs(r), 1), round(abs(r))})
+
     for s in series:
-        v = s['values']
+        v, n = s['values'], len(s['values'])
+        if not v:
+            continue
         out.update(v)
-        out.add(float(len(v)))
-        for i in range(len(v)):
-            for j in range(i + 1, len(v)):
-                d = v[j] - v[i]
-                out.update({round(d, 1), round(abs(d), 1), round(abs(d))})
-                if v[i]:
-                    for x in (v[j] / v[i], d / v[i] * 100, abs(d) / v[i] * 100):
-                        out.update({round(x, 1), round(x), round(abs(x), 1), round(abs(x))})
+        out.add(float(n))
+        for i in range(n - 1):
+            add(v[i], v[i + 1], False)
+        lo, hi = v.index(min(v)), v.index(max(v))
+        for i, j in {(0, n - 1), (lo, hi)} | {(f, k) for f in s.get('focus', ()) for k in (lo, hi) if f != k}:
+            add(v[i], v[j], True)
     return out
 
 
@@ -280,7 +293,8 @@ def build(deck, mats, rep):
             if not data:
                 continue
             files.append(data['file'])
-            series_seen.append(data)
+            picked = [s.get('highlight'), s.get('show'), *(s.get('spotlight') or [])]
+            series_seen.append({**data, 'focus': {data['labels'].index(p) for p in picked if p in data['labels']}})
             labels, values, unit = data['labels'], data['values'], data['unit']
             if kind == 'number':
                 show = s.get('show', 'last')
