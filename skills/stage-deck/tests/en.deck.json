@@ -1,0 +1,248 @@
+{
+  "title": "Pulse: the first six months",
+  "lang": "en",
+  "mode": "stage",
+  "slides": [
+    {
+      "kind": "title",
+      "headline": "Pulse: the first six months",
+      "sub": "Should we roll it out to the whole company?",
+      "sources": [
+        {
+          "file": "notes.md",
+          "where": "L4",
+          "quote": "להחליט אם להרחיב את Pulse לכל החברה"
+        }
+      ]
+    },
+    {
+      "kind": "photo",
+      "headline": "In May, this became the first thing a new user sees",
+      "sub": "A start screen with three steps, instead of an empty home screen.",
+      "image": "start-screen-may.png",
+      "focus": {
+        "x": 310,
+        "y": 251,
+        "w": 910,
+        "h": 92
+      },
+      "sources": [
+        {
+          "file": "notes.md",
+          "where": "L9",
+          "quote": "מאי: נוסף מסך התחלה למשתמשים חדשים"
+        }
+      ]
+    },
+    {
+      "kind": "number",
+      "data": {
+        "file": "adoption.xlsx",
+        "label": "A",
+        "value": "D"
+      },
+      "show": "change",
+      "label": "more of the company is active than in January",
+      "context": "From 18% in January to 43% in June.",
+      "sources": [
+        {
+          "file": "adoption.xlsx",
+          "where": "R2, R7",
+          "quote": "ינואר 18, יוני 43"
+        }
+      ]
+    },
+    {
+      "kind": "timeline",
+      "headline": "Three changes in six months",
+      "highlight": 2,
+      "items": [
+        {
+          "date": "January",
+          "title": "Pulse opened to everyone with access"
+        },
+        {
+          "date": "March",
+          "title": "Sign-in with the company account"
+        },
+        {
+          "date": "May",
+          "title": "A start screen for new users",
+          "detail": "Instead of the empty home screen"
+        }
+      ],
+      "sources": [
+        {
+          "file": "notes.md",
+          "where": "L7–L9",
+          "quote": "ינואר: פתחנו את Pulse לכל העובדים עם גישה"
+        }
+      ]
+    },
+    {
+      "kind": "trend",
+      "headline": "Usage grew every month, most in May",
+      "data": {
+        "file": "adoption.xlsx",
+        "label": "A",
+        "value": "D"
+      },
+      "spotlight": [
+        "אפריל",
+        "מאי"
+      ],
+      "chartTitle": "Active employees, by month",
+      "question": "What changed in May?",
+      "sources": [
+        {
+          "file": "adoption.xlsx",
+          "where": "R5–R6, D",
+          "quote": "אפריל 28, מאי 38"
+        }
+      ]
+    },
+    {
+      "kind": "evidence",
+      "headline": "In May, new users got a start screen",
+      "image": "start-screen-may.png",
+      "focus": {
+        "x": 0.2422,
+        "y": 0.3061,
+        "w": 0.7109,
+        "h": 0.1122
+      },
+      "click": {
+        "x": 0.8859,
+        "y": 0.3622
+      },
+      "body": "Instead of an empty home screen, a new user lands on three steps. The first is importing a file.",
+      "caveat": "Usage jumped the same month. That is timing, not proof.",
+      "caption": "The start screen, May release",
+      "sources": [
+        {
+          "file": "notes.md",
+          "where": "L9",
+          "quote": "מאי: נוסף מסך התחלה למשתמשים חדשים"
+        }
+      ]
+    },
+    {
+      "kind": "steps",
+      "headline": "How a new user starts now",
+      "reveal": "each",
+      "highlight": 0,
+      "items": [
+        {
+          "title": "Import a file",
+          "detail": "The first step, with its own button"
+        },
+        {
+          "title": "Name the project"
+        },
+        {
+          "title": "Invite a teammate",
+          "detail": "So the work is shared from day one"
+        }
+      ],
+      "sources": [
+        {
+          "file": "start-screen-may.png",
+          "where": "image",
+          "quote": "Import your first file, Name your project, Invite a teammate"
+        }
+      ]
+    },
+    {
+      "kind": "compare",
+      "headline": "What a new user saw, before and after",
+      "panels": [
+        {
+          "label": "April",
+          "image": "home-april.png",
+          "caption": "An empty home screen"
+        },
+        {
+          "label": "May",
+          "image": "start-screen-may.png",
+          "caption": "Three steps, starting with a file",
+          "focus": {
+            "x": 0.2422,
+            "y": 0.3061,
+            "w": 0.7109,
+            "h": 0.1122
+          }
+        }
+      ],
+      "sources": [
+        {
+          "file": "notes.md",
+          "where": "L9",
+          "quote": "לפני כן הם נחתו במסך הבית"
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "headline": "The screen arrived the month usage jumped. That does not make it the cause.",
+      "emphasis": "does not make it the cause",
+      "sources": [
+        {
+          "file": "notes.md",
+          "where": "L10",
+          "quote": "המסך החדש הכפיל את השימוש"
+        }
+      ]
+    },
+    {
+      "kind": "bars",
+      "headline": "Finance and support still lag behind",
+      "data": {
+        "file": "teams.csv",
+        "label": "A",
+        "value": "B"
+      },
+      "highlight": "כספים",
+      "chartTitle": "Active employees in June, by team",
+      "sources": [
+        {
+          "file": "teams.csv",
+          "where": "R2–R8",
+          "quote": "מוצר 61, כספים 19"
+        }
+      ]
+    },
+    {
+      "kind": "quote",
+      "quote": "ההדרכה הקצרה הספיקה. מאז אני נכנסת כל יום.",
+      "by": "Designer, product team (June interview)",
+      "source": {
+        "file": "interviews.md",
+        "where": "L10"
+      },
+      "sources": [
+        {
+          "file": "interviews.md",
+          "where": "L10",
+          "quote": "ההדרכה הקצרה הספיקה"
+        }
+      ]
+    },
+    {
+      "kind": "list",
+      "headline": "Three checks before we decide",
+      "items": [
+        "Do new users come back in week two?",
+        "Teams with training versus without",
+        "Decide on a company-wide rollout in July"
+      ],
+      "sources": [
+        {
+          "file": "notes.md",
+          "where": "L14–L16",
+          "quote": "לבדוק אם משתמשים חדשים חוזרים בשבוע השני"
+        }
+      ]
+    }
+  ],
+  "theme": "ocean"
+}

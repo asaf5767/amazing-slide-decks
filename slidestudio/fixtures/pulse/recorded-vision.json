@@ -1,0 +1,16 @@
+{
+  "d8e8b095cf4ee25bb812824f3c833b89ea8abb1e517afc2ef49cd4934d5217cb": {
+    "file": "start-screen-may.png",
+    "focus": {
+      "x": 310,
+      "y": 251,
+      "w": 910,
+      "h": 92
+    },
+    "click": {
+      "x": 1134,
+      "y": 297
+    },
+    "focusLabel": "Import your first file"
+  }
+}

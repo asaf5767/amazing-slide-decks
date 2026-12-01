@@ -1,0 +1,513 @@
+"""Check deck.json against its materials, then build one self-contained deck.html.
+
+    python build.py <deck.json> --materials <folder> [--out deck.html] [--strict]
+
+What the build guarantees (see references/deck-format.md for the format):
+- Chart and number values are read here from the spreadsheet/CSV a slide names; deck.json never types data.
+- Each source quote is looked up in the file it cites.
+- Any number on a slide that is not in the materials, and does not follow from the slide data
+  (a difference, ratio or percent change), is reported.
+- Images exist and highlight regions sit inside them.
+- The output embeds the runtime, the font and the images: no network, no other files.
+  Speaker notes are written next to it as <name>-notes.md.
+
+Errors stop the build (exit 1). Warnings are printed; with --strict they fail it too.
+"""
+import argparse
+import base64
+import json
+import re
+import sys
+import unicodedata
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import materials  # noqa: E402
+from extract import read_folder  # noqa: E402
+
+SKILL = HERE.parent
+KINDS = ('title', 'statement', 'number', 'quote', 'photo', 'trend', 'bars', 'compare', 'evidence', 'timeline', 'steps', 'list')
+THEMES = ('violet', 'ocean', 'ember', 'forest', 'mono')
+MONTHS = {'ינואר', 'פברואר', 'מרץ', 'מרס', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר',
+          'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
+          'jan', 'feb', 'mar', 'apr', 'jun', 'jul', 'aug', 'sep', 'sept', 'oct', 'nov', 'dec'}
+WORDS = {
+    'he': {'pp': 'נקודות אחוז', 'pp_short': 'נקודות אחוז', 'units': 'יחידות', 'span': '{a} עד {b}', 'month': 'בחודש אחד', 'step': 'בצעד אחד', 'pts': 'נקודות',
+           'question': 'מה השתנה ב{b}?'},
+    'en': {'pp': 'percentage points', 'pp_short': 'points', 'units': 'units', 'span': '{a} to {b}', 'month': 'in one month', 'step': 'in one step', 'pts': 'points',
+           'question': 'What changed in {b}?'},
+}
+# Rough one-line limits at the slide sizes; the render check is the real judge.
+LONG = {'title': 48, 'statement': 90, 'trend': 40, 'bars': 40, 'compare': 40, 'list': 40, 'evidence': 40, 'number': 70,
+        'photo': 70, 'timeline': 40, 'steps': 40}
+
+
+class Report:
+    def __init__(self):
+        self.errors, self.warnings = [], []
+
+    def error(self, where, text):
+        self.errors.append(f'{where}: {text}')
+
+    def warn(self, where, text):
+        self.warnings.append(f'{where}: {text}')
+
+
+def norm(text):
+    return re.sub(r'[\W_־–—]+', '', unicodedata.normalize('NFKC', str(text)).lower())
+
+
+def num(cell):
+    text = str(cell).replace(',', '').strip()
+    return float(text.rstrip('%')) if re.fullmatch(r'-?\d+(?:\.\d+)?%?', text) else None
+
+
+def numbers(text):
+    return [float(n.replace(',', '')) for n in re.findall(r'\d+(?:[.,]\d+)?', str(text))]
+
+
+def corpus(m):
+    if m['kind'] == 'text':
+        return '\n'.join(m['lines'])
+    if m['kind'] == 'table':
+        return '\n'.join(' '.join(str(c) for c in row) for s in m['sheets'] for row in s['rows'])
+    if m['kind'] == 'deck':
+        return '\n'.join(t for s in m['slides'] for t in s['texts'])
+    if m['kind'] == 'pdf':
+        return '\n'.join(m['pages'])
+    return ''
+
+
+def quote_found(quote, m):
+    """True when the quote is in the file. Spreadsheet quotes pass when each word and number is a cell value."""
+    q = norm(quote)
+    if len(q) >= 4 and q in norm(corpus(m)):
+        return True
+    if m['kind'] == 'table':
+        cells = [str(c) for s in m['sheets'] for row in s['rows'] for c in row if str(c).strip()]
+        known = {norm(c) for c in cells} | {norm(w) for c in cells for w in c.split()}
+        values = {num(c) for c in cells} - {None}
+        tokens = [t for t in re.split(r'[\s,;/|:]+', str(quote)) if norm(t)]
+        return bool(tokens) and all(norm(t) in known or num(t) in values for t in tokens)
+    return False
+
+
+class Materials:
+    def __init__(self, folder):
+        self.folder = Path(folder)
+        self.items = read_folder(self.folder)
+        self.by_path = {m['file']: m for m in self.items}
+
+    def find(self, name):
+        """By relative path, or by file name when it is unique."""
+        if name in self.by_path:
+            return self.by_path[name]
+        hits = [m for m in self.items if Path(m['file']).name == name]
+        return hits[0] if len(hits) == 1 else None
+
+    def numbers(self):
+        return {n for m in self.items if m['status'] == 'read' for n in numbers(corpus(m))}
+
+
+def column(spec, header):
+    spec = str(spec or '').strip()
+    if re.fullmatch(r'[A-Za-z]{1,2}', spec):
+        n = 0
+        for ch in spec.upper():
+            n = n * 26 + ord(ch) - 64
+        return n - 1
+    return next((i for i, h in enumerate(header) if spec and norm(spec) == norm(h)), None)
+
+
+def resolve_data(ref, mats, where, rep):
+    """{file, sheet?, label, value, unit?} -> labels and values read from the file."""
+    if not isinstance(ref, dict) or not ref.get('file') or not ref.get('label') or not ref.get('value'):
+        rep.error(where, '"data" needs file, label (column) and value (column)')
+        return None
+    m = mats.find(ref['file'])
+    if not m or m['status'] != 'read' or m.get('kind') != 'table':
+        rep.error(where, f'"data.file" {ref["file"]!r} is not a readable spreadsheet or CSV in the materials')
+        return None
+    sheets = m['sheets']
+    sheet = next((s for s in sheets if s['name'] == ref.get('sheet')), None) if ref.get('sheet') else sheets[0]
+    if not sheet:
+        rep.error(where, f'sheet {ref.get("sheet")!r} not found in {m["file"]} (sheets: {", ".join(str(s["name"]) for s in sheets)})')
+        return None
+    header, body = sheet['rows'][0], sheet['rows'][1:]
+    li, vi = column(ref['label'], header), column(ref['value'], header)
+    if li is None or vi is None:
+        rep.error(where, f'columns {ref["label"]!r}/{ref["value"]!r} not found in {m["file"]} (header: {" | ".join(map(str, header))})')
+        return None
+    rows = [(str(r[li]).strip() if li < len(r) else '', num(r[vi]) if vi < len(r) else None) for r in body]
+    skipped = [n + 2 for n, (l, v) in enumerate(rows) if not l or v is None]
+    rows = [(l, v) for l, v in rows if l and v is not None]
+    if skipped:
+        rep.warn(where, f'skipped rows without a label or number in {m["file"]}: {", ".join(map(str, skipped[:8]))}')
+    name = str(header[vi]) if vi < len(header) else ''
+    unit = ref.get('unit')
+    if unit is None:
+        unit = '%' if '%' in name or any('%' in str(r[vi]) for r in body if vi < len(r)) else ''
+    return {'file': m['file'], 'header': re.sub(r'\s*\(%\)\s*', ' ', name).strip(), 'labels': [l for l, _ in rows],
+            'values': [v for _, v in rows], 'unit': unit}
+
+
+def derived(series):
+    out = set()
+    for s in series:
+        v = s['values']
+        out.update(v)
+        out.add(float(len(v)))
+        for i in range(len(v)):
+            for j in range(i + 1, len(v)):
+                d = v[j] - v[i]
+                out.update({round(d, 1), round(abs(d), 1), round(abs(d))})
+                if v[i]:
+                    for x in (v[j] / v[i], d / v[i] * 100, abs(d) / v[i] * 100):
+                        out.update({round(x, 1), round(x), round(abs(x), 1), round(abs(x))})
+    return out
+
+
+def box(frac, size, keys, where, rep):
+    """A region as pixels of the image, or as fractions (0..1) of it -> pixels; None (with a
+    warning) when it is outside the image."""
+    try:
+        vals = {k: float(frac[k]) for k in keys}
+    except (TypeError, KeyError, ValueError):
+        rep.warn(where, f'needs {", ".join(keys)} (pixels of the image, or fractions 0 to 1); ignored')
+        return None
+    w, h = size
+    if any(v > 1 for v in vals.values()):  # pixels
+        vals = {k: v / (w if k in 'xw' else h) for k, v in vals.items()}
+    if not all(0 <= v <= 1 for v in vals.values()) or ('w' in vals and (vals['x'] + vals['w'] > 1.001 or vals['y'] + vals['h'] > 1.001 or vals['w'] < .01 or vals['h'] < .01)):
+        rep.warn(where, 'region is outside the image; ignored')
+        return None
+    return {k: round(v * (w if k in 'xw' else h)) for k, v in vals.items()}
+
+
+def image(name, mats, where, rep):
+    m = mats.find(name) if name else None
+    if not m or m.get('kind') != 'image' or m['status'] != 'read':
+        rep.error(where, f'image {name!r} is not a readable PNG/JPEG in the materials')
+        return None
+    return m
+
+
+def text(slide, key, where, rep, required=True, limit=600):
+    value = slide.get(key)
+    if value is None or (isinstance(value, str) and not value.strip()):
+        if required:
+            rep.error(where, f'"{key}" is required')
+        return ''
+    if not isinstance(value, str):
+        rep.error(where, f'"{key}" must be text')
+        return ''
+    value = re.sub(r'\s+', ' ', value).strip()
+    if len(value) > limit:
+        rep.warn(where, f'"{key}" is {len(value)} characters; it will be cut to {limit}')
+    return value[:limit]
+
+
+def build(deck, mats, rep):
+    lang = deck.get('lang') or 'he'
+    if lang not in WORDS:
+        rep.error('deck', '"lang" must be "he" or "en"')
+        lang = 'he'
+    w = WORDS[lang]
+    title = text(deck, 'title', 'deck', rep, limit=120)
+    if deck.get('mode', 'stage') not in ('stage', 'quiet'):
+        rep.error('deck', '"mode" must be "stage" or "quiet"')
+    if deck.get('theme', 'violet') not in THEMES:
+        rep.error('deck', f'"theme" must be one of: {", ".join(THEMES)}')
+    raw = deck.get('slides')
+    if not isinstance(raw, list) or not raw:
+        rep.error('deck', '"slides" must be a non-empty list')
+        return None
+    slides, series_seen, last_trend, visible = [], [], None, []
+    for n, s in enumerate(raw, 1):
+        where = f'slide {n}'
+        if not isinstance(s, dict) or s.get('kind') not in KINDS:
+            rep.error(where, f'"kind" must be one of: {", ".join(KINDS)}')
+            continue
+        kind = s['kind']
+        where = f'slide {n} ({kind})'
+        out = {'kind': kind, 'notes': text(s, 'notes', where, rep, required=False, limit=1500)}
+        files = []
+        # Sources: every claim names where it came from.
+        for src in s.get('sources') or []:
+            if not isinstance(src, dict) or not src.get('file'):
+                rep.warn(where, 'each source needs "file" (and "where", "quote")')
+                continue
+            m = mats.find(src['file'])
+            if not m:
+                rep.warn(where, f'source {src["file"]!r} is not in the materials')
+                continue
+            files.append(m['file'])
+            if m['status'] != 'read':
+                rep.warn(where, f'source {m["file"]} could not be read ({m["reason"]}), so it cannot back a claim')
+            elif m['kind'] != 'image' and src.get('quote') and not quote_found(src['quote'], m):
+                rep.warn(where, f'quote not found in {m["file"]}: "{str(src["quote"])[:80]}"')
+        if not s.get('sources') and kind not in ('title',):
+            rep.warn(where, 'no "sources": say which file backs this slide')
+
+        if kind not in ('number', 'quote'):
+            out['headline'] = text(s, 'headline', where, rep, limit=160)
+            if len(out['headline']) > LONG[kind]:
+                rep.warn(where, f'headline is {len(out["headline"])} characters; it may not fit (check the render)')
+        if kind == 'title':
+            out['sub'] = text(s, 'sub', where, rep, required=False, limit=200)
+        elif kind == 'statement':
+            out['sub'] = text(s, 'sub', where, rep, required=False, limit=200)
+            emphasis = s.get('emphasis')
+            if emphasis and emphasis not in out['headline']:
+                rep.warn(where, '"emphasis" must be an exact part of the headline; ignored')
+                emphasis = None
+            out['emphasis'] = emphasis or None
+        elif kind in ('number', 'trend', 'bars'):
+            data = resolve_data(s.get('data'), mats, where, rep)
+            if not data:
+                continue
+            files.append(data['file'])
+            series_seen.append(data)
+            labels, values, unit = data['labels'], data['values'], data['unit']
+            if kind == 'number':
+                show = s.get('show', 'last')
+                points = 'pp' if unit == '%' else None
+                picks = {'last': values[-1], 'first': values[0], 'max': max(values), 'min': min(values),
+                         'change': values[-1] - values[0], 'ratio': values[-1] / values[0] if values[0] else None}
+                value = picks.get(show) if show in picks else (values[labels.index(show)] if show in labels else None)
+                if value is None:
+                    rep.error(where, f'"show" must be last, first, max, min, change, ratio or a label from the data; got {show!r}')
+                    continue
+                display = {'from': 0, 'to': abs(value) if show == 'change' else value, 'prefix': '', 'suffix': '', 'unit': '',
+                           'decimals': 0 if float(value).is_integer() else 1}
+                if show == 'change':
+                    display['prefix'] = '+' if value > 0 else ('−' if value < 0 else '')
+                    display['unit'] = w['pp'] if points else ''
+                elif show == 'ratio':
+                    display.update(prefix='×', decimals=1)
+                else:
+                    display['suffix'] = unit
+                out.update(display=display, label=text(s, 'label', where, rep, limit=160), context=text(s, 'context', where, rep, required=False, limit=240))
+                if len(out['label']) > LONG['number']:
+                    rep.warn(where, f'label is {len(out["label"])} characters; it may not fit')
+            elif kind == 'trend':
+                if not 3 <= len(values) <= 24:
+                    rep.error(where, f'a trend needs 3 to 24 points; the data has {len(values)}')
+                    continue
+                jump = None
+                spot = s.get('spotlight')
+                if spot:
+                    if not (isinstance(spot, list) and len(spot) == 2 and all(x in labels for x in spot)):
+                        rep.error(where, f'"spotlight" must be two labels from the data, e.g. ["{labels[-2]}", "{labels[-1]}"]')
+                        continue
+                    a, b = labels.index(spot[0]), labels.index(spot[1])
+                    if b != a + 1:
+                        rep.error(where, '"spotlight" labels must be next to each other in the data')
+                        continue
+                    jump = [a, b]
+                months = all(l.lower() in MONTHS for l in labels)
+                out.update(series=[{'label': l, 'value': v} for l, v in zip(labels, values)], unit=unit, jump=jump,
+                           chartTitle=text(s, 'chartTitle', where, rep, required=False, limit=80) or data['header'],
+                           question=(text(s, 'question', where, rep, required=False, limit=60) or w['question'].format(b=labels[jump[1]])) if jump else '',
+                           gainUnit=w['pp_short'] if unit == '%' else (unit or w['units']), gainSpan=w['span'].format(a=labels[0], b=labels[-1]),
+                           jumpUnit=f'{w["pts"]} {w["month"] if months else w["step"]}')
+                last_trend = out if jump else None
+            else:
+                items = [{'label': l, 'value': v} for l, v in zip(labels, values)]
+                if s.get('order', 'desc') == 'desc':
+                    items.sort(key=lambda x: -x['value'])
+                if len(items) > 10:
+                    rep.warn(where, f'{len(items)} bars is too many to read; showing the first 10')
+                    items = items[:10]
+                hi = s.get('highlight')
+                if hi and hi not in [x['label'] for x in items]:
+                    rep.warn(where, f'"highlight" {hi!r} is not a label in the data; ignored')
+                    hi = None
+                out.update(items=items, unit=unit, highlight=hi, chartTitle=text(s, 'chartTitle', where, rep, required=False, limit=80) or data['header'])
+        elif kind == 'compare':
+            panels = s.get('panels')
+            if not isinstance(panels, list) or len(panels) != 2:
+                rep.error(where, '"panels" must be exactly two: before and after')
+                continue
+            out['panels'] = []
+            for k, p in enumerate(panels):
+                pw = f'{where} panel {k + 1}'
+                m = image(p.get('image'), mats, pw, rep) if isinstance(p, dict) else None
+                if not m:
+                    continue
+                files.append(m['file'])
+                size = [m['width'], m['height']]
+                out['panels'].append({'label': text(p, 'label', pw, rep, limit=60), 'caption': text(p, 'caption', pw, rep, required=False, limit=160),
+                                      'image': m['file'], 'imageSize': size,
+                                      'focus': box(p['focus'], size, 'xywh', f'{pw} focus', rep) if p.get('focus') else None})
+            if len(out['panels']) != 2:
+                continue
+        elif kind == 'evidence':
+            m = image(s.get('image'), mats, where, rep)
+            if not m:
+                continue
+            files.append(m['file'])
+            size = [m['width'], m['height']]
+            focus = box(s['focus'], size, 'xywh', f'{where} focus', rep) if s.get('focus') else None
+            click = box(s['click'], size, 'xy', f'{where} click', rep) if s.get('click') and focus else None
+            out.update(image=m['file'], imageSize=size, focus=focus, click=click, highlight=True,
+                       body=text(s, 'body', where, rep, limit=300), caveat=text(s, 'caveat', where, rep, required=False, limit=200),
+                       caption=text(s, 'caption', where, rep, required=False, limit=100))
+            prev = slides[-1] if slides else None
+            if s.get('spark') and not (prev and prev is last_trend):
+                rep.warn(where, '"spark" needs a trend slide with a spotlight right before it; ignored')
+            if s.get('spark') and prev and prev is last_trend:
+                out['spark'] = {'series': prev['series'], 'jump': prev['jump'], 'unit': prev['unit']}
+                out['sparkTitle'] = prev['chartTitle']
+        elif kind == 'photo':
+            m = image(s.get('image'), mats, where, rep)
+            if not m:
+                continue
+            files.append(m['file'])
+            size = [m['width'], m['height']]
+            out.update(image=m['file'], imageSize=size, sub=text(s, 'sub', where, rep, required=False, limit=200),
+                       focus=box(s['focus'], size, 'xywh', f'{where} focus', rep) if s.get('focus') else None)
+            if max(size) < 1200:
+                rep.warn(where, f'{m["file"]} is only {size[0]}x{size[1]} px; it will look soft full screen (1600 px wide or more is best)')
+        elif kind == 'quote':
+            out['quote'] = text(s, 'quote', where, rep, limit=260)
+            out['by'] = text(s, 'by', where, rep, limit=100)
+            src = s.get('source') if isinstance(s.get('source'), dict) else {}
+            m = mats.find(src.get('file', ''))
+            if not m or m['status'] != 'read' or m['kind'] in ('image', 'table'):
+                rep.error(where, '"source" must name the readable text file the words come from: {"file": "...", "where": "L12"}')
+                continue
+            if out['quote'] and not quote_found(out['quote'], m):
+                rep.error(where, f"these words are not in {m['file']}; a quote must be the person's exact words")
+                continue
+            files.append(m['file'])
+            if len(out['quote']) > 200:
+                rep.warn(where, f'the quote is {len(out["quote"])} characters; the strongest quotes are one or two sentences')
+        elif kind in ('timeline', 'steps'):
+            raw_items = s.get('items') if isinstance(s.get('items'), list) else []
+            low, high, keys = (3, 6, ('date', 'title')) if kind == 'timeline' else (2, 4, ('title',))
+            if not low <= len(raw_items) <= high:
+                rep.error(where, f'"items" needs {low} to {high} entries')
+                continue
+            items = []
+            for k, it in enumerate(raw_items):
+                if not isinstance(it, dict):
+                    rep.error(f'{where} item {k + 1}', 'each item is an object')
+                    continue
+                entry = {key: text(it, key, f'{where} item {k + 1}', rep, limit=24 if key == 'date' else 70) for key in keys}
+                entry['detail'] = text(it, 'detail', f'{where} item {k + 1}', rep, required=False, limit=110)
+                items.append(entry)
+            hi = s.get('highlight')
+            label = 'date' if kind == 'timeline' else 'title'
+            if isinstance(hi, str):
+                hi = next((k for k, it in enumerate(items) if it[label] == hi), 'missing')
+            if hi is not None and not (isinstance(hi, int) and 0 <= hi < len(items)):
+                rep.warn(where, f"\"highlight\" must be an item number (from 0) or an item's {label}; ignored")
+                hi = None
+            out.update(items=items, highlight=hi)
+            if kind == 'steps':
+                if s.get('reveal', 'all') not in ('all', 'each'):
+                    rep.warn(where, '"reveal" must be "all" or "each"; using "all"')
+                out['reveal'] = 'each' if s.get('reveal') == 'each' else 'all'
+        elif kind == 'list':
+            items = [re.sub(r'\s+', ' ', str(i)).strip() for i in (s.get('items') or []) if str(i).strip()]
+            if not 2 <= len(items) <= 6:
+                rep.error(where, '"items" needs 2 to 6 entries')
+                continue
+            out['items'] = [i[:160] for i in items]
+        out['sources'] = sorted(set(files))
+        slides.append(out)
+        shown = [out.get(k, '') for k in ('headline', 'sub', 'label', 'context', 'body', 'caveat', 'caption', 'question', 'chartTitle', 'quote', 'by')]
+        shown += out.get('items', []) if kind == 'list' else []
+        shown += [it.get(k) or '' for it in out.get('items', []) if kind in ('timeline', 'steps') for k in ('date', 'title', 'detail')]
+        shown += [x for p in out.get('panels', []) for x in (p['label'], p['caption'])]
+        visible.append((where, shown, out))
+
+    # Numbers on slides must come from the materials or follow from the slide data.
+    allowed = mats.numbers() | derived(series_seen) | {float(n) for n in range(1, 6)}  # small counts ("three things")
+    for where, shown, out in visible:
+        if out.get('display'):
+            allowed.add(round(out['display']['to'], 1))
+        odd = sorted({x for t in shown for x in numbers(t) if x not in allowed and round(x, 1) not in allowed})
+        if odd:
+            rep.warn(where, 'numbers not found in the materials or the slide data: ' + ', '.join(f'{x:g}' for x in odd))
+    kinds = [s['kind'] for s in slides]
+    for i in range(len(kinds) - 2):
+        if kinds[i] == kinds[i + 1] == kinds[i + 2] and kinds[i] not in ('statement',):
+            rep.warn(f'slides {i + 1}-{i + 3}', f'three "{kinds[i]}" slides in a row; vary the rhythm')
+    return {'title': title, 'lang': lang, 'dir': 'rtl' if lang == 'he' else 'ltr', 'mode': deck.get('mode', 'stage'),
+            'theme': deck.get('theme', 'violet'), 'slides': slides}
+
+
+def html(resolved, mats, mode=None):
+    images = {}
+    for s in resolved['slides']:
+        for name in [s.get('image')] + [p['image'] for p in s.get('panels', [])]:
+            if name and name not in images:
+                m = mats.by_path[name]
+                blob = (mats.folder / name).read_bytes()
+                images[name] = f'data:{m["mime"]};base64,{base64.b64encode(blob).decode("ascii")}'
+    font = base64.b64encode((SKILL / 'assets' / 'heebo.woff').read_bytes()).decode('ascii')
+    css = ('@font-face{font-family:Heebo;src:url(data:font/woff;base64,' + font + ') format("woff");font-weight:100 900;font-display:block}'
+           + (SKILL / 'runtime' / 'deck.css').read_text(encoding='utf-8'))
+    payload = json.dumps({'deck': resolved, 'images': images, 'options': {'mode': mode or resolved['mode']}}, ensure_ascii=False).replace('</', '<\\/')
+    js = (SKILL / 'runtime' / 'deck.js').read_text(encoding='utf-8').replace('</', '<\\/')
+    title = re.sub(r'[<>&"]', '', resolved['title'] or 'Deck')
+    return (f'<!doctype html>\n<html lang="{resolved["lang"]}" dir="{resolved["dir"]}"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; '
+            'style-src \'unsafe-inline\'; img-src data:; font-src data:">'
+            f'<title>{title}</title><style>{css}</style></head><body>'
+            f'<script id="deck-data" type="application/json">{payload}</script><script>{js}</script></body></html>')
+
+
+def notes_md(resolved):
+    out = [f'# {resolved["title"]}', '']
+    for n, s in enumerate(resolved['slides'], 1):
+        out += [f'## {n}. {s.get("headline") or s.get("label") or s.get("quote") or s["kind"]}', '', s.get('notes') or '(no notes)', '']
+    return '\n'.join(out)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('deck')
+    ap.add_argument('--materials', required=True)
+    ap.add_argument('--out')
+    ap.add_argument('--strict', action='store_true', help='fail on warnings too')
+    args = ap.parse_args()
+    deck_path = Path(args.deck)
+    try:
+        deck = json.loads(deck_path.read_text(encoding='utf-8'))
+    except (OSError, ValueError) as error:
+        sys.exit(f'Cannot read {deck_path}: {error}')
+    mats = Materials(args.materials)
+    rep = Report()
+    resolved = build(deck, mats, rep)
+    for line in rep.errors:
+        print(f'ERROR   {line}')
+    for line in rep.warnings:
+        print(f'WARNING {line}')
+    if rep.errors or not resolved or not resolved['slides']:
+        print(f'Not built: {len(rep.errors)} error(s).')
+        sys.exit(1)
+    out = Path(args.out) if args.out else deck_path.with_suffix('.html')
+    out.write_text(html(resolved, mats), encoding='utf-8')
+    notes = out.with_name(out.stem + '-notes.md')
+    notes.write_text(notes_md(resolved), encoding='utf-8')
+    def clicks(s):
+        if s['kind'] == 'trend':
+            return 1 + (s['series'][0]['value'] != s['series'][-1]['value']) + bool(s.get('jump'))
+        if s['kind'] == 'steps' and s.get('reveal') == 'each':
+            return len(s['items'])
+        return 2 if s['kind'] == 'compare' else 1
+    steps = sum(clicks(s) for s in resolved['slides'])
+    print(f'Built {out} ({out.stat().st_size // 1024} KB): {len(resolved["slides"])} slides, {steps} clicks. Notes: {notes.name}')
+    if rep.warnings:
+        print(f'{len(rep.warnings)} warning(s) to fix or justify.')
+        if args.strict:
+            sys.exit(1)
+
+
+if __name__ == '__main__':
+    main()
