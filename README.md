@@ -48,6 +48,10 @@
 
 כותבים ל־Claude: ״תעדכן את הסקיל stage-deck מ־https://github.com/asaf5767/amazing-slide-decks״.
 
+## רישיון
+
+קוד פתוח ברישיון [MIT](LICENSE): מותר להשתמש, לשנות ולשתף, גם בעבודה. הגופן Heebo שבתוך המצגות ברישיון SIL Open Font License.
+
 ## עם סוכן קוד אחר
 
 הסקיל הוא הוראות וסקריפטים בתיקייה `skills/stage-deck`, אז כל סוכן קוד שיודע לקרוא סקילים יכול להשתמש בו. בדקתי אותו עם Claude Code.

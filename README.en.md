@@ -48,6 +48,10 @@ From there Claude leads: it downloads the skill, checks what your computer is mi
 
 Tell Claude: "Update the stage-deck skill from https://github.com/asaf5767/amazing-slide-decks".
 
+## Licence
+
+Open source under the [MIT licence](LICENSE): use it, change it and share it, at work too. The Heebo font embedded in every deck is under the SIL Open Font License.
+
 ## With another coding agent
 
 The skill is instructions and scripts in `skills/stage-deck`, so any coding agent that reads skills can use it. I tested it with Claude Code. Details for developers: [skills/stage-deck/README.md](skills/stage-deck/README.md).

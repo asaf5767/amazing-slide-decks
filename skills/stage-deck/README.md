@@ -50,3 +50,7 @@ python -m unittest discover -s tests
 ```
 
 Builds both sample decks (Hebrew and English), checks that invented numbers, wrong quotes and bad references are caught, checks the picture handling (phone rotation, location removal, shrinking, WebP/GIF/SVG/HEIC, logo and gallery), and renders every click with the layout check (skipped without Node 22 and a Chromium browser; HEIC tests need `pillow-heif`).
+
+## Licence
+
+MIT ([LICENSE](LICENSE)). Heebo in `assets/` is under the SIL Open Font License ([heebo-OFL.txt](assets/heebo-OFL.txt)).
