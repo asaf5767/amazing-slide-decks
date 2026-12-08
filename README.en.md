@@ -10,6 +10,8 @@ Every number and quote is checked against your files. You get one file that play
 
 ![Every click of the sample deck](skills/stage-deck/examples/overview-stage.png)
 
+A second sample, in Hebrew: [using AI at work, for non-technical people](skills/stage-deck/examples/ai-at-work.html) (open the file in a browser; the data in it is made up). Its materials are in `skills/stage-deck/examples/ai-at-work`.
+
 ## Install with one message
 
 Open the Claude desktop app, go to the Code tab, paste this message and send it:
@@ -56,7 +58,7 @@ Open source under the [MIT licence](LICENSE): use it, change it and share it, at
 
 The skill is instructions and scripts in `skills/stage-deck`, so any coding agent that reads skills can use it. I tested it with Claude Code. Details for developers: [skills/stage-deck/README.md](skills/stage-deck/README.md).
 
-Older prototypes in `studio/`, `ui/` and `slidestudio/` are not maintained.
+Earlier prototypes (a studio app, a UI and a PPTX exporter) are kept on the `archive/studio-prototypes` branch. They are not maintained.
 
 ---
 

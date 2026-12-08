@@ -10,6 +10,10 @@
 
 ![כל הלחיצות של מצגת הדוגמה](skills/stage-deck/examples/overview-stage.png)
 
+דוגמה נוספת בעברית: [שימוש ב־AI בעבודה, לאנשים לא טכניים](skills/stage-deck/examples/ai-at-work.html) (פותחים את הקובץ בדפדפן; הנתונים בה בדויים). החומרים שלה ב־`skills/stage-deck/examples/ai-at-work`.
+
+![כל הלחיצות של מצגת הדוגמה השנייה](skills/stage-deck/examples/ai-at-work-overview-stage.png)
+
 ## התקנה בהודעה אחת
 
 פותחים את אפליקציית Claude במחשב, בלשונית Code, מדביקים את ההודעה הזאת ושולחים:
