@@ -102,6 +102,19 @@ try {
       const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       if (w > 4 && h > 4 && !(a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom) && !(b.left >= a.left && b.right <= a.right && b.top >= a.top && b.bottom <= a.bottom)) out.push('two content blocks overlap');
     }
+    // Latin words next to each other must read left to right (the second sits right of the first),
+    // also when each word is its own element, as in animated headlines.
+    for (const blk of document.querySelectorAll('#stage .slide.on *')) {
+      const leaves = []; const walk = (x) => { for (const c of x.childNodes) { if (c.nodeType === 3) { if (c.textContent.trim()) leaves.push(c); } else if (c.nodeType === 1 && visible(c)) walk(c); } };
+      walk(blk);
+      const latin = (t) => /^[A-Za-z][A-Za-z0-9'-]*[:;,.!?]?$/.test(t.textContent.trim());
+      for (let i = 0; i + 1 < leaves.length; i++) {
+        if (!latin(leaves[i]) || !latin(leaves[i + 1])) continue;
+        const rect = (n) => { const rg = document.createRange(); rg.selectNodeContents(n); return rg.getBoundingClientRect(); };
+        const p = rect(leaves[i]), q = rect(leaves[i + 1]);
+        if (p.width && q.width && Math.abs(p.top - q.top) < p.height / 2 && q.left < p.left - 1) out.push('Latin words read right to left: "' + leaves[i].textContent.trim() + ' ' + leaves[i + 1].textContent.trim() + '"');
+      }
+    }
     return out;
   })()`;
 

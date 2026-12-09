@@ -322,11 +322,25 @@ h1, h2, p, figure, ol, ul { margin: 0; }
     const hebrew = (String(text).match(/[֐-׿]/g) || []).length, latin = (String(text).match(/[A-Za-z]/g) || []).length;
     const own = hebrew > latin ? 'rtl' : latin > hebrew ? 'ltr' : DIR;
     if (own !== DIR) { el.dir = own; el.style.textAlign = DIR === 'rtl' ? 'right' : 'left'; }
-    const add = (target, chunk) => String(chunk).split(/(\s+)/).forEach((part) => {
-      if (!part) return;
-      if (/^\s+$/.test(part)) target.append(part);
-      else target.append(h('span', { class: 'w', dir: /^[+\-−×]?[\d.,]+%?$/.test(part) ? 'ltr' : null, text: part }));
-    });
+    // Consecutive Latin words ("AI Brain Fry") travel as one left-to-right span, or each word would
+    // sit in the slide's direction and the phrase would read backwards. Trailing punctuation stays outside.
+    const isLatin = (t) => /[A-Za-z]/.test(t) && !/[֐-׿]/.test(t);
+    const add = (target, chunk) => {
+      const parts = String(chunk).split(/(\s+)/).filter(Boolean);
+      for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        if (/^\s+$/.test(part)) { target.append(part); continue; }
+        if (isLatin(part)) {
+          let phrase = part, j = i;
+          while (j + 2 < parts.length && /^\s+$/.test(parts[j + 1]) && isLatin(parts[j + 2]) && !/[:;,.!?)]$/.test(phrase)) { phrase += parts[j + 1] + parts[j + 2]; j += 2; }
+          const m = own === 'ltr' ? [phrase, phrase, ''] : /^(.*?)([:;,.!?)"”]*)$/.exec(phrase);
+          target.append(h('span', { class: 'w', dir: 'ltr', style: 'unicode-bidi:isolate', text: m[1] }));
+          if (m[2]) target.append(h('span', { class: 'w', text: m[2] }));
+          i = j; continue;
+        }
+        target.append(h('span', { class: 'w', dir: /^[+\-−×]?[\d.,]+%?$/.test(part) ? 'ltr' : null, text: part }));
+      }
+    };
     const at = emphasis ? String(text).indexOf(emphasis) : -1;
     if (at < 0) { add(el, text); return el; }
     add(el, text.slice(0, at));
