@@ -14,6 +14,10 @@
 
 ![כל הלחיצות של מצגת הדוגמה השנייה](skills/stage-deck/examples/ai-at-work-overview-stage.png)
 
+דוגמה נוספת בעברית: [אני מקבל כאבי ראש מ־AI](skills/stage-deck/examples/brain-fry.html) (פותחים את הקובץ בדפדפן; מבוססת על ריל אמיתי על AI Brain Fry, עם המקורות שהוא מצטט). החומרים שלה ב־`skills/stage-deck/examples/brain-fry`.
+
+![כל הלחיצות של מצגת הדוגמה השלישית](skills/stage-deck/examples/brain-fry-overview-stage.png)
+
 ## התקנה בהודעה אחת
 
 פותחים את אפליקציית Claude במחשב, בלשונית Code, מדביקים את ההודעה הזאת ושולחים:
