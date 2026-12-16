@@ -1,0 +1,6 @@
+Fact,Value
+PRs landed in 30 days,259
+Steps to the DynamoDB bug,35
+Person-years to verify seL4,25
+Fuzz entry points proven,239
+Libraries covered,123

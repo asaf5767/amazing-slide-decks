@@ -1,0 +1,619 @@
+{
+ "title": "Proof, not review",
+ "lang": "en",
+ "mode": "stage",
+ "theme": "violet",
+ "slides": [
+  {
+   "kind": "title",
+   "headline": "Proof, not review",
+   "sub": "How to trust code you didn't read, now that agents write it",
+   "notes": "Welcome. Today is about one question: agents write more code than we can read, so how do we still trust what we ship? By the end you'll know what formal verification is, why it got cheap this year, and how to try it on one promise in your own service.",
+   "sources": []
+  },
+  {
+   "kind": "statement",
+   "headline": "Hands up if you merged code this month that you didn't fully read.",
+   "emphasis": "didn't fully read",
+   "notes": "Really ask for hands and wait. Most hands go up, including mine. That's not laziness: it's the new normal, and it's the problem this talk is about.",
+   "sources": [
+    {
+     "file": "story.md",
+     "where": "L7",
+     "quote": "Tests check the paths someone thought of."
+    }
+   ]
+  },
+  {
+   "kind": "number",
+   "data": {
+    "file": "stats.csv",
+    "label": "A",
+    "value": "B"
+   },
+   "show": "PRs landed in 30 days",
+   "label": "pull requests in 30 days, every line written by Claude",
+   "context": "Boris Cherny, his own post, December 2025. 497 commits, about 40k lines.",
+   "notes": "This is one engineer, in one month, and he says he didn't open an IDE at all. Nobody reads 259 PRs line by line. So review can't be our main safety net any more.",
+   "sources": [
+    {
+     "file": "sources.md",
+     "where": "L4",
+     "quote": "in the last 30 days he landed 259 PRs, 497 commits, about 40k lines added, and every line was written by Claude Code"
+    }
+   ]
+  },
+  {
+   "kind": "statement",
+   "headline": "Tests check the paths someone thought of. Bugs live on the other paths.",
+   "emphasis": "the other paths",
+   "notes": "We answer this with tests, and tests are good. But each test walks one path that a person, or an agent, picked. Let me show you a bug that lives on a path nobody picked.",
+   "sources": [
+    {
+     "file": "story.md",
+     "where": "L7",
+     "quote": "Tests check the paths someone thought of. The double load is on a path nobody thought of."
+    }
+   ]
+  },
+  {
+   "kind": "steps",
+   "headline": "Tests green, dashboard doubled",
+   "reveal": "each",
+   "highlight": 3,
+   "items": [
+    {
+     "title": "The ETL job sends a batch",
+     "detail": "Last night's rows, to the warehouse"
+    },
+    {
+     "title": "The warehouse is slow",
+     "detail": "Slow, but not dead"
+    },
+    {
+     "title": "A timer rings: retry",
+     "detail": "The agent added this retry. Tests passed."
+    },
+    {
+     "title": "Both writes land",
+     "detail": "Every row is in the table twice"
+    }
+   ],
+   "notes": "We asked the agent to add a retry for when the load times out. It did, the tests were green, we merged. Next morning the revenue dashboard shows double, because the first call was slow, not dead, and both calls landed.",
+   "sources": [
+    {
+     "file": "story.md",
+     "where": "L6",
+     "quote": "Both writes land, so every row is in the table twice."
+    }
+   ]
+  },
+  {
+   "kind": "evidence",
+   "headline": "One step already has six branches",
+   "image": "tree-1.png",
+   "focus": {
+    "x": 465,
+    "y": 25,
+    "w": 340,
+    "h": 910
+   },
+   "body": "The job sends the batch. Then it can be fast, slow, fail, lose the network, get killed, or someone runs it again by hand.",
+   "caption": "One step of a nightly load",
+   "notes": "Let's draw everything that can happen after one ordinary step. That's already six branches. And each one has its own next steps.",
+   "sources": [
+    {
+     "file": "tree-1.png",
+     "where": "image",
+     "quote": "A tree: the job sends the batch, six branches"
+    }
+   ]
+  },
+  {
+   "kind": "photo",
+   "headline": "And every branch splits again",
+   "sub": "Follow the slow branch: either the OK comes back, or the timer rings first and a retry goes out. Now two calls are in flight.",
+   "image": "tree-2.png",
+   "focus": {
+    "x": 0.26,
+    "y": 0.1,
+    "w": 0.45,
+    "h": 0.4
+   },
+   "notes": "Take just the slow branch. The reply comes back, or our timer rings first and sends a retry. Now there are two calls out at the same time.",
+   "sources": [
+    {
+     "file": "tree-2.png",
+     "where": "image",
+     "quote": "The slow branch splits into OK arrives and Timer rings: retry"
+    }
+   ]
+  },
+  {
+   "kind": "photo",
+   "headline": "Our bug is one path in the tree",
+   "sub": "With two calls out, the first can land, the retry can land, or both can. Both landing is the double load.",
+   "image": "tree-3.png",
+   "focus": {
+    "x": 0.25,
+    "y": 0.2,
+    "w": 0.7,
+    "h": 0.36
+   },
+   "notes": "Here's our bug: one path, five steps deep. Nobody wrote a test for it, because nobody thought of it. And this is a tiny tree.",
+   "sources": [
+    {
+     "file": "tree-3.png",
+     "where": "image",
+     "quote": "The red path: slow, timer rings, both land, rows loaded twice"
+    }
+   ]
+  },
+  {
+   "kind": "number",
+   "data": {
+    "file": "paths.csv",
+    "label": "A",
+    "value": "C"
+   },
+   "show": "last",
+   "label": "billion possible paths after 20 steps, with only 3 choices per step",
+   "context": "After 10 steps it's already 59,049 paths.",
+   "notes": "If every step had only three possible next things, 10 steps is about 59,000 paths. 20 steps is about three and a half billion. And real systems have more than three choices per step.",
+   "sources": [
+    {
+     "file": "paths.csv",
+     "where": "R2–R3, B",
+     "quote": "59049, 3486784401"
+    }
+   ]
+  },
+  {
+   "kind": "number",
+   "data": {
+    "file": "orders.csv",
+    "label": "A",
+    "value": "C"
+   },
+   "show": "last",
+   "label": "quintillion orders 20 events can land in",
+   "context": "That's only the order. Two jobs at once shuffle their steps together too.",
+   "notes": "And that's only which things happen. The same events in a different order is a different path. 10 events can land in about 3.6 million orders, 20 events in this many.",
+   "sources": [
+    {
+     "file": "orders.csv",
+     "where": "R3–R5, B",
+     "quote": "3628800, 2432902008176640000"
+    }
+   ]
+  },
+  {
+   "kind": "statement",
+   "headline": "A test walks one path. Five tests walk five paths.",
+   "emphasis": "one path",
+   "sub": "Your agent tests the paths it thought of.",
+   "notes": "So that's the gap. Checking out, loading a batch, sending a notification: the logic is simple. The tree is what makes it hard. We want a check that covers the whole tree.",
+   "sources": [
+    {
+     "file": "story.md",
+     "where": "L7",
+     "quote": "The double load is on a path nobody thought of."
+    }
+   ]
+  },
+  {
+   "kind": "steps",
+   "headline": "A check that covers the whole tree",
+   "reveal": "each",
+   "highlight": 2,
+   "items": [
+    {
+     "title": "Write the rule",
+     "detail": "One sentence: a batch is never loaded twice"
+    },
+    {
+     "title": "The agent writes a model",
+     "detail": "A short file of the job's steps, next to the code"
+    },
+    {
+     "title": "A model checker walks every path",
+     "detail": "Same states are checked only once"
+    },
+    {
+     "title": "A broken rule comes back as steps",
+     "detail": "The exact path, step by step"
+    }
+   ],
+   "notes": "This check exists, and it has a name: formal verification. You write one rule in plain words. The agent writes a small model of the steps. A tool called a model checker walks every branch, and it can, because many paths end in the same state and it checks each state once.",
+   "sources": [
+    {
+     "file": "story.md",
+     "where": "L12",
+     "quote": "A model checker walks every path of the model."
+    }
+   ]
+  },
+  {
+   "kind": "evidence",
+   "headline": "The rule is one line of the model",
+   "image": "model-rule.png",
+   "focus": {
+    "x": 25,
+    "y": 548,
+    "w": 770,
+    "h": 42
+   },
+   "body": "The agent wrote the job's steps in TLA+. The last line is our rule: rowsLoaded can never go above one.",
+   "caption": "PipelineRetry.tla, written for this talk",
+   "notes": "This is the actual model, in a language called TLA+. You don't need to read TLA+. The one line you need to read is the rule at the bottom, and it says exactly what we said in English.",
+   "sources": [
+    {
+     "file": "model-rule.png",
+     "where": "image",
+     "quote": "NeverLoadedTwice == rowsLoaded <= 1"
+    }
+   ]
+  },
+  {
+   "kind": "evidence",
+   "headline": "The checker finds it in 5 steps",
+   "image": "tlc-bug.png",
+   "focus": {
+    "x": 25,
+    "y": 97,
+    "w": 1030,
+    "h": 40
+   },
+   "body": "Send. Timer rings, send again. The first lands. The retry lands. Two copies of the batch.",
+   "caption": "TLC output, model without the idempotency key",
+   "notes": "We run the checker, and in under a second it hands back the path: send, retry, first lands, retry lands. That's the same path as the red line in our tree. Nobody had to think of it.",
+   "sources": [
+    {
+     "file": "sources.md",
+     "where": "L47",
+     "quote": "Invariant NeverLoadedTwice is violated, in 5 states"
+    }
+   ]
+  },
+  {
+   "kind": "steps",
+   "headline": "The fix we already knew",
+   "highlight": 1,
+   "items": [
+    {
+     "title": "Send a batch_id with every load",
+     "detail": "The idempotency key"
+    },
+    {
+     "title": "The warehouse skips a batch_id it has",
+     "detail": "So the retry changes nothing"
+    },
+    {
+     "title": "The checker walks the tree again",
+     "detail": "No path loads twice"
+    }
+   ],
+   "notes": "The fix is old and boring: an idempotency key. Each load carries a batch_id, and the warehouse ignores a batch it already has. The agent adds it, and we run the checker again.",
+   "sources": [
+    {
+     "file": "story.md",
+     "where": "L14",
+     "quote": "every load carries a batch_id, and the warehouse skips a batch_id it already has"
+    }
+   ]
+  },
+  {
+   "kind": "evidence",
+   "headline": "With the key, every path is safe",
+   "image": "tlc-fix.png",
+   "focus": {
+    "x": 25,
+    "y": 147,
+    "w": 1110,
+    "h": 40
+   },
+   "body": "Every reachable state was checked. No error. This is a claim about every path in the model, not about five tests.",
+   "caption": "TLC output, model with the batch_id key",
+   "notes": "Green, and this green means something different from test green. It means every path in the model keeps the rule. [Here, play the recorded demo of the agent doing all of this.]",
+   "sources": [
+    {
+     "file": "sources.md",
+     "where": "L48",
+     "quote": "No error has been found. 7 distinct states found."
+    }
+   ]
+  },
+  {
+   "kind": "steps",
+   "headline": "A proof doesn't walk the tree at all",
+   "highlight": 1,
+   "items": [
+    {
+     "title": "The rule holds at the start",
+     "detail": "Nothing loaded yet"
+    },
+    {
+     "title": "Every step keeps it holding",
+     "detail": "Whichever step, in whatever order"
+    },
+    {
+     "title": "So it holds on every path",
+     "detail": "Of any length"
+    }
+   ],
+   "notes": "A model checker walks a tree with limits, like at most 2 attempts. A proof goes further: it shows the rule holds at the start, and that each step keeps it true. That's how math proves things for every number: true for the first, and each one passes it to the next.",
+   "sources": [
+    {
+     "file": "story.md",
+     "where": "L17",
+     "quote": "A proof shows the rule holds at the start, and that every step keeps it holding"
+    }
+   ]
+  },
+  {
+   "kind": "number",
+   "data": {
+    "file": "stats.csv",
+    "label": "A",
+    "value": "B"
+   },
+   "show": "Steps to the DynamoDB bug",
+   "label": "steps to a DynamoDB design bug Amazon found with TLA+",
+   "context": "Amazon, Communications of the ACM, 2015. You don't write that test by hand.",
+   "notes": "This isn't new. Amazon wrote about it in 2015: TLA+ found a DynamoDB bug whose shortest path was 35 steps. So why weren't we all doing this?",
+   "sources": [
+    {
+     "file": "sources.md",
+     "where": "L9",
+     "quote": "the shortest error trace exhibiting the bug contained 35 high-level steps"
+    }
+   ]
+  },
+  {
+   "kind": "number",
+   "data": {
+    "file": "stats.csv",
+    "label": "A",
+    "value": "B"
+   },
+   "show": "Person-years to verify seL4",
+   "label": "person-years to verify the seL4 kernel",
+   "context": "About 8,700 lines of C. That was the price of proof before agents.",
+   "notes": "Because it was really expensive. Proving the seL4 kernel, about 8,700 lines of C, took about 25 person-years for the whole project. Specialists only.",
+   "sources": [
+    {
+     "file": "sources.md",
+     "where": "L13–L14",
+     "quote": "about 8,700 lines of C"
+    }
+   ]
+  },
+  {
+   "kind": "statement",
+   "headline": "What changed: the agent writes the model and the proof now.",
+   "emphasis": "the agent writes",
+   "sub": "You don't need to know TLA+ or Lean. You need to read one rule.",
+   "notes": "What changed is who writes these files. Boris Cherny says he used TLA+ and Lean without knowing either language well, because the model is good at both. That's what makes this practical for normal teams like ours.",
+   "sources": [
+    {
+     "file": "story.md",
+     "where": "L20",
+     "quote": "The agent now writes the model and the proof."
+    }
+   ]
+  },
+  {
+   "kind": "number",
+   "data": {
+    "file": "stats.csv",
+    "label": "A",
+    "value": "B"
+   },
+   "show": "Fuzz entry points proven",
+   "label": "entry points in 123 libraries proven never to crash",
+   "context": "Anthropic with Claude, October 2026: any input under 64 MB. Their own caveat: verified does not mean bug-free.",
+   "notes": "A sign of scale: Claude turned existing fuzz tests into specs and wrote proofs that these entry points never crash, for any input under 64 MB. Note the scope: entry points, with a size limit. The scope always matters, and we'll come back to that.",
+   "sources": [
+    {
+     "file": "sources.md",
+     "where": "L18",
+     "quote": "239 fuzz-test entry points across 123 open-source libraries (from OSS-Fuzz) were proven never to crash for any input under 64 MB"
+    }
+   ]
+  },
+  {
+   "kind": "statement",
+   "headline": "Let the question pick the tool.",
+   "emphasis": "the question",
+   "sub": "Bad order of steps? Every input? Every size? Each has its own tool.",
+   "notes": "Now a quick tour. You don't need to remember tool names. Remember the question you're asking, and the question picks the tool.",
+   "sources": [
+    {
+     "file": "story.md",
+     "where": "L20",
+     "quote": "The agent now writes the model and the proof."
+    }
+   ]
+  },
+  {
+   "kind": "steps",
+   "headline": "Four questions, four tools",
+   "reveal": "each",
+   "items": [
+    {
+     "title": "Can steps land in a bad order?",
+     "detail": "TLA+: checks the design, any language"
+    },
+    {
+     "title": "Does it hold for every input?",
+     "detail": "Hypothesis: generated inputs, plain pytest"
+    },
+    {
+     "title": "Is our real C# async code safe?",
+     "detail": "Coyote: explores the orders of real .NET tasks"
+    },
+    {
+     "title": "Must it hold at every size?",
+     "detail": "Lean: a real proof, checked by a computer"
+    }
+   ],
+   "notes": "TLA+ is the default for 'things happen in a bad order', in any language. Hypothesis runs inside pytest and throws generated inputs at real Python code. Coyote is Microsoft's tool that takes over the scheduler in .NET tests. Lean is for real proofs, the language the Riemann proof was written in.",
+   "sources": [
+    {
+     "file": "sources.md",
+     "where": "L39",
+     "quote": "Microsoft Coyote takes control of the scheduler in .NET tests and explores the possible orders of async steps"
+    }
+   ]
+  },
+  {
+   "kind": "evidence",
+   "headline": "For Python, try Hypothesis first",
+   "image": "hypothesis.png",
+   "focus": {
+    "x": 25,
+    "y": 500,
+    "w": 800,
+    "h": 88
+   },
+   "body": "One property: loading the same batch twice adds no rows. Hypothesis generates the inputs and finds the smallest one that breaks it.",
+   "caption": "test_loader.py, our loader without the batch key",
+   "notes": "This is the easiest first step for the data scientists here. You state a property instead of an example, and Hypothesis searches for a counterexample. Without the batch key it finds batch equals [0] in under a second. With the key, it passes.",
+   "sources": [
+    {
+     "file": "sources.md",
+     "where": "L50",
+     "quote": "Hypothesis finds batch=[0] and the retry loads it twice"
+    }
+   ]
+  },
+  {
+   "kind": "statement",
+   "headline": "Next: languages where the rules live inside the code.",
+   "emphasis": "inside the code",
+   "sub": "Bend 2 won't accept a change until the agent proves every law still holds.",
+   "notes": "One look at the future. In Bend 2, by Victor Taelin, you write laws next to the code, and the compiler rejects any change that breaks one. So there's no separate model to fall behind. It's young, and its own README says to expect bugs, so it's not for production yet.",
+   "sources": [
+    {
+     "file": "sources.md",
+     "where": "L43",
+     "quote": "a fast language that blocks AI mistakes via proof"
+    }
+   ]
+  },
+  {
+   "kind": "statement",
+   "headline": "So is a green check enough?",
+   "emphasis": "enough",
+   "notes": "This is the most common reply under every post about this, and it's a fair question. There are two doubts: is the rule right, and does the model still match the code.",
+   "sources": [
+    {
+     "file": "story.md",
+     "where": "L7",
+     "quote": "Tests check the paths someone thought of."
+    }
+   ]
+  },
+  {
+   "kind": "evidence",
+   "headline": "A one-word typo, and it's all green",
+   "image": "tlc-typo.png",
+   "focus": {
+    "x": 25,
+    "y": 147,
+    "w": 1120,
+    "h": 40
+   },
+   "body": "The typo means a batch can never load. A batch that never loads is never loaded twice, so the rule passes, with no fix at all.",
+   "caption": "Our model with a typo, and no idempotency key",
+   "notes": "I put a typo in our model: attempts equals zero instead of greater than zero. Now nothing can ever load, so nothing loads twice, and the check passes even without the fix. The check proved something true about a broken model.",
+   "sources": [
+    {
+     "file": "sources.md",
+     "where": "L49",
+     "quote": "both checks pass, even the one that should fail"
+    }
+   ]
+  },
+  {
+   "kind": "quote",
+   "quote": "A check that you have never seen fail proves nothing.",
+   "by": "pstack's create-formal-verification-skill, by Lauren Tan",
+   "source": {
+    "file": "sources.md",
+    "where": "L32"
+   },
+   "notes": "The first answer is built into the skill: break the code on purpose and watch the check go red. Also check that the good thing can happen at all: our 'never loaded' check should fail, and with the typo it didn't. That's how you catch it.",
+   "sources": [
+    {
+     "file": "sources.md",
+     "where": "L32",
+     "quote": "A check that you have never seen fail proves nothing."
+    }
+   ]
+  },
+  {
+   "kind": "statement",
+   "headline": "A proof shows the code keeps your rule. Only you can say the rule is right.",
+   "emphasis": "Only you",
+   "sub": "And TLA+ tests designs, not code: the model must keep up with the code.",
+   "notes": "The second answer is you. Your job moves from reading every line to reading the rule and the list of what it leaves out. And a model is a file next to the code, so the skill records which files and which commit it covers, and reruns when they change.",
+   "sources": [
+    {
+     "file": "sources.md",
+     "where": "L27",
+     "quote": "TLA+ tests designs, not code."
+    }
+   ]
+  },
+  {
+   "kind": "steps",
+   "headline": "How a good verify skill works",
+   "highlight": 1,
+   "items": [
+    {
+     "title": "Picks the promise that hurts most",
+     "detail": "Not the one easiest to check"
+    },
+    {
+     "title": "Breaks the code on purpose first",
+     "detail": "The check must go red"
+    },
+    {
+     "title": "Reports a finding, never loosens it",
+     "detail": "No weakening the rule to pass"
+    },
+    {
+     "title": "Leaves one command in the repo",
+     "detail": "With its files and last commit"
+    }
+   ],
+   "notes": "This is what the pstack skill does, and what our own version will do. It picks the promise where a bug hurts most, proves the check can fail, reports findings instead of weakening the rule, and leaves one command the next agent runs on every change.",
+   "sources": [
+    {
+     "file": "sources.md",
+     "where": "L33",
+     "quote": "Do not weaken the property or the model until it passes"
+    }
+   ]
+  },
+  {
+   "kind": "list",
+   "headline": "Send me your riskiest promise",
+   "items": [
+    "Pick the one promise in your service that would hurt most to break",
+    "Write it as one sentence: never twice, never lost, never out of order",
+    "Send it to me this month, and I'll pilot it with 2 or 3 teams",
+    "We'll turn what works into our own verify skill for Copilot and Claude Code"
+   ],
+   "notes": "Here's my ask. Don't verify everything: keep your tests. Pick one promise, the one where a bug cost you the most, write it as one sentence and send it to me. I'll pilot this with two or three teams, and what we learn becomes our own skill.",
+   "sources": [
+    {
+     "file": "story.md",
+     "where": "L23",
+     "quote": "Pick the one promise in your service that would hurt most to break"
+    }
+   ]
+  }
+ ]
+}
