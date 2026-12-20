@@ -40,7 +40,8 @@ h1, h2, p, figure, ol, ul { margin: 0; }
 .mast { top: 52px; font-size: 28px; font-weight: 600; }
 .slide.leaving .foot { visibility: hidden; }
 .foot { bottom: 44px; font-size: 24px; }
-.w { display: inline-block; }
+.w, .phrase { display: inline-block; }
+.phrase { max-width: 100%; }
 .headline { font-weight: 800; letter-spacing: -.02em; line-height: 1.04; }
 /* Title, statement and number slides stack their parts and sit on the vertical middle, so a
    longer line never runs into the next part. */
@@ -95,10 +96,10 @@ h1, h2, p, figure, ol, ul { margin: 0; }
 .tip text { fill: var(--ink); font-size: 40px; font-weight: 700; }
 .k-trend .gain, .k-trend .focus { opacity: 0; }
 .k-trend[data-step="1"] .gain { opacity: 1; }
-.k-trend[data-step="2"] .gain.keep { opacity: .35; }
-.k-trend[data-step="2"] .focus { opacity: 1; }
-.k-trend[data-step="2"] .ends { opacity: 0; }
-.k-trend[data-step="2"] :is(.trace, .dot:not(.key)) { opacity: var(--dim); }
+.k-trend:is([data-step="2"], .no-gain[data-step="1"]) .gain.keep { opacity: .35; }
+.k-trend:is([data-step="2"], .no-gain[data-step="1"]) .focus { opacity: 1; }
+.k-trend:is([data-step="2"], .no-gain[data-step="1"]) .ends { opacity: 0; }
+.k-trend:is([data-step="2"], .no-gain[data-step="1"]) :is(.trace, .dot:not(.key)) { opacity: var(--dim); }
 .hit { fill: transparent; outline: none; }
 .hit:focus-visible { stroke: var(--ink); stroke-width: 3; }
 .crosshair { stroke: var(--muted); stroke-width: 2; pointer-events: none; }

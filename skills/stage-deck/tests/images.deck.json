@@ -26,6 +26,7 @@
       "sources": [{ "file": "notes.md", "where": "L5", "quote": "New checkout flow on the phone" }] },
     { "kind": "list", "headline": "Next: pick one idea by March",
       "items": ["Review the 3 launch ideas", "Pick one by March"],
-      "sources": [{ "file": "notes.md", "where": "L6", "quote": "pick one idea by March" }] }
+      "sources": [{ "file": "notes.md", "where": "L4", "quote": "The workshop produced 3 launch ideas" },
+                  { "file": "notes.md", "where": "L6", "quote": "pick one idea by March" }] }
   ]
 }

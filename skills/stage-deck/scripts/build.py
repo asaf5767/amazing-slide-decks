@@ -4,8 +4,8 @@
 
 What the build guarantees (see references/deck-format.md for the format):
 - Chart and number values are read here from the spreadsheet/CSV a slide names; deck.json never types data.
-- Each source quote is looked up in the file it cites.
-- Any number on a slide that is not in the materials, and does not follow from the slide data
+- Each non-image source quote is looked up at its cited location.
+- Any number on a slide that is not in its cited passages, and does not follow from its chart data
   (a difference, ratio or percent change), is reported.
 - Images exist and highlight regions sit inside them.
 - The output embeds the runtime, the font and the images: no network, no other files.
@@ -107,8 +107,45 @@ class Materials:
         hits = [m for m in self.items if Path(m['file']).name == name]
         return hits[0] if len(hits) == 1 else None
 
-    def numbers(self):
-        return {n for m in self.items if m['status'] == 'read' for n in numbers(corpus(m))}
+
+def cited_part(m, src):
+    """Restrict a material to the locators emitted by extract.py. Never fall back to the whole file."""
+    kind = m['kind']
+    loc = str(src.get('where') or '').strip()
+    if kind == 'image':
+        return m if loc.lower() == 'image' else None
+    fields = {'text': ('L', 'lines'), 'deck': ('Slide', 'slides'), 'pdf': ('Page', 'pages'), 'table': ('R', 'rows')}
+    prefix, key = fields[kind]
+    parts = [part.strip() for part in loc.split(',')]
+    col = None
+    if kind == 'table':
+        sheets = [s for s in m['sheets'] if 'sheet' not in src or s['name'] == src['sheet']]
+        if len(sheets) != 1:
+            return None
+        entries = sheets[0]['rows']
+        if re.fullmatch(r'[a-zA-Z]{1,2}', parts[-1]):
+            col = column(parts.pop(), entries[0])
+    else:
+        entries = m[key]
+    selected = []
+    for part in parts:
+        match = re.fullmatch(rf'{prefix}\s*(\d{{1,9}})(?:\s*[-–—]\s*(?:{prefix}\s*)?(\d{{1,9}}))?', part, re.I)
+        if not match:
+            return None
+        first, last = int(match[1]), int(match[2] or match[1])
+        if not 1 <= first <= last <= len(entries):
+            return None
+        selected.extend(entries[first - 1:last])
+    if not selected:
+        return None
+    if kind == 'table':
+        if col is not None:
+            if any(col >= len(row) for row in selected):
+                return None
+            # Column A carries the row labels in citations such as "April 28, May 38".
+            selected = [[row[0], row[col]] if col else [row[0]] for row in selected]
+        return {**m, 'sheets': [{**sheets[0], 'rows': selected}]}
+    return {**m, key: selected}
 
 
 def column(spec, header):
@@ -248,7 +285,7 @@ def build(deck, mats, rep):
     if not isinstance(raw, list) or not raw:
         rep.error('deck', '"slides" must be a non-empty list')
         return None
-    slides, series_seen, last_trend, visible = [], [], None, []
+    slides, last_trend, trend_numbers = [], None, set()
     for n, s in enumerate(raw, 1):
         where = f'slide {n}'
         if not isinstance(s, dict) or s.get('kind') not in KINDS:
@@ -258,6 +295,7 @@ def build(deck, mats, rep):
         where = f'slide {n} ({kind})'
         out = {'kind': kind, 'notes': text(s, 'notes', where, rep, required=False, limit=1500)}
         files = []
+        allowed = set()
         # Sources: every claim names where it came from.
         for src in s.get('sources') or []:
             if not isinstance(src, dict) or not src.get('file'):
@@ -270,8 +308,14 @@ def build(deck, mats, rep):
             files.append(m['file'])
             if m['status'] != 'read':
                 rep.warn(where, f'source {m["file"]} could not be read ({m["reason"]}), so it cannot back a claim')
-            elif m['kind'] != 'image' and src.get('quote') and not quote_found(src['quote'], m):
-                rep.warn(where, f'quote not found in {m["file"]}: "{str(src["quote"])[:80]}"')
+                continue
+            part = cited_part(m, src)
+            if part is None:
+                rep.warn(where, f'invalid locator {src.get("where")!r} in {m["file"]}; check the range and sheet')
+            elif m['kind'] != 'image':
+                if src.get('quote') and not quote_found(src['quote'], part):
+                    rep.warn(where, f'quote not found in {m["file"]} at {src["where"]}: "{str(src["quote"])[:80]}"')
+                allowed.update(numbers(corpus(part)))
         if not s.get('sources') and kind not in ('title',):
             rep.warn(where, 'no "sources": say which file backs this slide')
 
@@ -294,7 +338,8 @@ def build(deck, mats, rep):
                 continue
             files.append(data['file'])
             picked = [s.get('highlight'), s.get('show'), *(s.get('spotlight') or [])]
-            series_seen.append({**data, 'focus': {data['labels'].index(p) for p in picked if p in data['labels']}})
+            chart_numbers = derived([{**data, 'focus': {data['labels'].index(p) for p in picked if p in data['labels']}}])
+            allowed.update(chart_numbers)
             labels, values, unit = data['labels'], data['values'], data['unit']
             if kind == 'number':
                 show = s.get('show', 'last')
@@ -339,6 +384,7 @@ def build(deck, mats, rep):
                            gainUnit=w['pp_short'] if unit == '%' else (unit or w['units']), gainSpan=w['span'].format(a=labels[0], b=labels[-1]),
                            jumpUnit=f'{w["pts"]} {w["month"] if months else w["step"]}')
                 last_trend = out if jump else None
+                trend_numbers = chart_numbers
             else:
                 items = [{'label': l, 'value': v} for l, v in zip(labels, values)]
                 if s.get('order', 'desc') == 'desc':
@@ -383,9 +429,12 @@ def build(deck, mats, rep):
             prev = slides[-1] if slides else None
             if s.get('spark') and not (prev and prev is last_trend):
                 rep.warn(where, '"spark" needs a trend slide with a spotlight right before it; ignored')
-            if s.get('spark') and prev and prev is last_trend:
-                out['spark'] = {'series': prev['series'], 'jump': prev['jump'], 'unit': prev['unit']}
-                out['sparkTitle'] = prev['chartTitle']
+            if prev and prev is last_trend:
+                # A spotlight hands its data to the immediately following evidence slide.
+                allowed.update(trend_numbers)
+                if s.get('spark'):
+                    out['spark'] = {'series': prev['series'], 'jump': prev['jump'], 'unit': prev['unit']}
+                    out['sparkTitle'] = prev['chartTitle']
         elif kind == 'photo':
             m = image(s.get('image'), mats, where, rep)
             if not m:
@@ -424,9 +473,11 @@ def build(deck, mats, rep):
             if not m or m['status'] != 'read' or m['kind'] in ('image', 'table'):
                 rep.error(where, '"source" must name the readable text file the words come from: {"file": "...", "where": "L12"}')
                 continue
-            if out['quote'] and not quote_found(out['quote'], m):
-                rep.error(where, f"these words are not in {m['file']}; a quote must be the person's exact words")
+            part = cited_part(m, src)
+            if not part or not quote_found(out['quote'], part):
+                rep.error(where, f"quote not found in {m['file']} at {src.get('where')!r}; check the words and locator")
                 continue
+            allowed.update(numbers(corpus(part)))
             files.append(m['file'])
             if len(out['quote']) > 200:
                 rep.warn(where, f'the quote is {len(out["quote"])} characters; the strongest quotes are one or two sentences')
@@ -469,16 +520,11 @@ def build(deck, mats, rep):
         shown += [it.get(k) or '' for it in out.get('items', []) if kind in ('timeline', 'steps') for k in ('date', 'title', 'detail')]
         shown += [x for p in out.get('panels', []) for x in (p['label'], p['caption'])]
         shown += [p['caption'] for p in out.get('images', []) if kind == 'gallery']
-        visible.append((where, shown, out))
-
-    # Numbers on slides must come from the materials or follow from the slide data.
-    allowed = mats.numbers() | derived(series_seen) | {float(n) for n in range(1, 6)}  # small counts ("three things")
-    for where, shown, out in visible:
         if out.get('display'):
             allowed.add(round(out['display']['to'], 1))
-        odd = sorted({x for t in shown for x in numbers(t) if x not in allowed and round(x, 1) not in allowed})
+        odd = sorted({x for t in shown for x in numbers(t) if x not in allowed})
         if odd:
-            rep.warn(where, 'numbers not found in the materials or the slide data: ' + ', '.join(f'{x:g}' for x in odd))
+            rep.warn(where, 'numbers not found in the cited passages or slide data: ' + ', '.join(f'{x:g}' for x in odd))
     kinds = [s['kind'] for s in slides]
     for i in range(len(kinds) - 2):
         if kinds[i] == kinds[i + 1] == kinds[i + 2] and kinds[i] not in ('statement',):

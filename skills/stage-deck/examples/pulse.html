@@ -41,7 +41,8 @@ h1, h2, p, figure, ol, ul { margin: 0; }
 .mast { top: 52px; font-size: 28px; font-weight: 600; }
 .slide.leaving .foot { visibility: hidden; }
 .foot { bottom: 44px; font-size: 24px; }
-.w { display: inline-block; }
+.w, .phrase { display: inline-block; }
+.phrase { max-width: 100%; }
 .headline { font-weight: 800; letter-spacing: -.02em; line-height: 1.04; }
 /* Title, statement and number slides stack their parts and sit on the vertical middle, so a
    longer line never runs into the next part. */
@@ -96,10 +97,10 @@ h1, h2, p, figure, ol, ul { margin: 0; }
 .tip text { fill: var(--ink); font-size: 40px; font-weight: 700; }
 .k-trend .gain, .k-trend .focus { opacity: 0; }
 .k-trend[data-step="1"] .gain { opacity: 1; }
-.k-trend[data-step="2"] .gain.keep { opacity: .35; }
-.k-trend[data-step="2"] .focus { opacity: 1; }
-.k-trend[data-step="2"] .ends { opacity: 0; }
-.k-trend[data-step="2"] :is(.trace, .dot:not(.key)) { opacity: var(--dim); }
+.k-trend:is([data-step="2"], .no-gain[data-step="1"]) .gain.keep { opacity: .35; }
+.k-trend:is([data-step="2"], .no-gain[data-step="1"]) .focus { opacity: 1; }
+.k-trend:is([data-step="2"], .no-gain[data-step="1"]) .ends { opacity: 0; }
+.k-trend:is([data-step="2"], .no-gain[data-step="1"]) :is(.trace, .dot:not(.key)) { opacity: var(--dim); }
 .hit { fill: transparent; outline: none; }
 .hit:focus-visible { stroke: var(--ink); stroke-width: 3; }
 .crosshair { stroke: var(--muted); stroke-width: 2; pointer-events: none; }
@@ -291,10 +292,9 @@ h1, h2, p, figure, ol, ul { margin: 0; }
     : { slide: (a, b) => `Slide ${a} of ${b}`, step: (a, b) => `step ${a} of ${b}`, source: 'Source: ', motion: 'Reduce motion', replay: 'Replay',
         full: 'Full screen', exitFull: 'Exit stage view', prev: 'Back', next: 'Next', level: 'Look', controls: 'Deck controls', points: 'pts' };
   const SVGNS = 'http://www.w3.org/2000/svg';
-  const reduceQuery = matchMedia('(prefers-reduced-motion: reduce)');
   const wanted = location.hash.slice(1);
   let mode = wanted === 'quiet' || wanted === 'stage' ? wanted : (options.mode === 'quiet' || deck.mode === 'quiet' ? 'quiet' : 'stage');
-  let reduceMotion = Boolean(options.static) || reduceQuery.matches;
+  let reduceMotion = Boolean(options.static) || new URLSearchParams(location.search).get('motion') !== '1';
 
   // ---- tiny DOM helpers -------------------------------------------------------------
   function h(tag, attrs = {}, ...kids) {
@@ -322,11 +322,29 @@ h1, h2, p, figure, ol, ul { margin: 0; }
     const hebrew = (String(text).match(/[֐-׿]/g) || []).length, latin = (String(text).match(/[A-Za-z]/g) || []).length;
     const own = hebrew > latin ? 'rtl' : latin > hebrew ? 'ltr' : DIR;
     if (own !== DIR) { el.dir = own; el.style.textAlign = DIR === 'rtl' ? 'right' : 'left'; }
-    const add = (target, chunk) => String(chunk).split(/(\s+)/).forEach((part) => {
-      if (!part) return;
-      if (/^\s+$/.test(part)) target.append(part);
-      else target.append(h('span', { class: 'w', dir: /^[+\-−×]?[\d.,]+%?$/.test(part) ? 'ltr' : null, text: part }));
-    });
+    // Each animated word is an inline block, so bidi cannot infer the direction of a
+    // run of words. Isolate the phrase, not the individual words, in mixed headlines.
+    const foreign = own === 'rtl' ? /[A-Za-z]/ : /[֐-׿]/;
+    const local = own === 'rtl' ? /[֐-׿]/ : /[A-Za-z]/;
+    const opposite = (part) => foreign.test(part) && !local.test(part);
+    const word = (text) => h('span', { class: 'w', dir: /^[+\-−×]?[\d.,]+%?$/.test(text) ? 'ltr' : null, text });
+    const add = (target, chunk) => {
+      const parts = String(chunk).split(/(\s+)/);
+      for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        if (!part || /^\s+$/.test(part)) { target.append(part); continue; }
+        let end = i;
+        while (opposite(parts[end]) && !/[:;,.!?]$/.test(parts[end]) && end + 2 < parts.length && opposite(parts[end + 2])) end += 2;
+        if (end === i) { target.append(word(part)); continue; }
+        const run = h('bdi', { dir: own === 'rtl' ? 'ltr' : 'rtl', class: 'phrase' });
+        const suffix = parts[end].match(/[:;,.!?]+$/)?.[0] || '';
+        parts[end] = parts[end].slice(0, parts[end].length - suffix.length);
+        for (; i < end; i += 2) run.append(word(parts[i]), parts[i + 1]);
+        run.append(word(parts[end]));
+        target.append(run);
+        if (suffix) target.append(suffix);
+      }
+    };
     const at = emphasis ? String(text).indexOf(emphasis) : -1;
     if (at < 0) { add(el, text); return el; }
     add(el, text.slice(0, at));
@@ -358,7 +376,7 @@ h1, h2, p, figure, ol, ul { margin: 0; }
   function tween(duration, update, { delay = 0, ease = easeInOut, done } = {}) {
     let id = 0, over = false;
     const start = performance.now() + delay;
-    const handle = { cancel() { if (over) return; over = true; cancelAnimationFrame(id); running.delete(handle); if (done) done(); } };
+    const handle = { endTime: delay + duration, cancel() { if (over) return; over = true; cancelAnimationFrame(id); running.delete(handle); if (done) done(); } };
     const frame = (now) => {
       const t = Math.min(1, Math.max(0, (now - start) / duration));
       update(ease(t));
@@ -478,20 +496,23 @@ h1, h2, p, figure, ol, ul { margin: 0; }
     const title = h('p', { class: 'chart-title', text: slide.chartTitle || '' });
     const unit = slide.unit || '';
     const values = slide.series.map((p) => p.value);
-    const rawTop = Math.max(...values) * 1.12;
-    const stepSize = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000].find((n) => rawTop / n <= 5) || Math.ceil(rawTop / 5);
-    const top = Math.ceil(rawTop / stepSize) * stepSize;
-    const yOf = (v) => 560 - v * (520 / top);
+    const low = Math.min(0, ...values) * 1.12, high = Math.max(0, ...values) * 1.12;
+    const span = high - low || 1;
+    const stepSize = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000].find((n) => span / n <= 5) || Math.ceil(span / 5);
+    const bottom = Math.floor(low / stepSize) * stepSize;
+    const top = Math.ceil(high / stepSize) * stepSize || (bottom === 0 ? stepSize : 0);
+    const yOf = (v) => 560 - (v - bottom) * 520 / (top - bottom);
     const gap = 1220 / Math.max(1, slide.series.length - 1);
     const pts = slide.series.map((p, n) => ({ ...p, x: 120 + gap * n, y: yOf(p.value) }));
     const first = pts[0], last = pts[pts.length - 1];
     const hasGain = last.value !== first.value;
     const [ja, jb] = slide.jump || [];
-    const hasJump = hasGain && Number.isInteger(ja) && Boolean(pts[jb]);
+    const hasJump = Number.isInteger(ja) && Boolean(pts[jb]);
+    el.classList.toggle('no-gain', !hasGain);
     const plot = s('svg', { class: 'plot', viewBox: '0 0 1680 670', role: 'img', 'aria-label': `${slide.chartTitle}: ${pts.map((p) => `${p.label} ${fmt(p.value)}${unit}`).join(', ')}` });
     el.append(head, title, plot);
 
-    for (let v = 0; v <= top + 1e-9; v += stepSize) {
+    for (let v = bottom; v <= top; v += stepSize) {
       s('line', { class: 'grid', x1: 100, x2: 1360, y1: yOf(v), y2: yOf(v) }, plot);
       s('text', { class: 'tick-label', x: 84, y: yOf(v) + 9, 'text-anchor': 'end' }, plot, `${fmt(v)}${unit}`);
     }
@@ -525,18 +546,21 @@ h1, h2, p, figure, ol, ul { margin: 0; }
     const trace = s('path', { class: 'trace', d: pathOf(pts), pathLength: 1 }, plot);
     if (hasJump) jumpPath = s('path', { class: 'jump focus', d: pathOf([a, b]), pathLength: 1 }, plot);
     const dots = pts.map((p, n) => s('circle', { class: hasJump && (n === ja || n === jb) ? 'dot key' : 'dot', cx: p.x, cy: p.y, r: 10 }, plot));
+    // Put labels above points near the bottom, clear of the category labels below the axis.
+    const labelY = (p, gap) => p.y > 505 ? p.y - 30 : p.y + gap;
     const ends = [
-      s('text', { class: 'val ends', x: first.x, y: first.y + 56, 'text-anchor': 'middle' }, plot, `${fmt(first.value)}${unit}`),
-      s('text', { class: 'val ends', x: last.x, y: last.y - 30, 'text-anchor': 'middle' }, plot, `${fmt(last.value)}${unit}`),
+      s('text', { class: 'val ends', x: first.x, y: labelY(first, 56), 'text-anchor': 'middle' }, plot, `${fmt(first.value)}${unit}`),
+      s('text', { class: 'val ends', x: last.x, y: last.y < 90 ? last.y + 56 : last.y - 30, 'text-anchor': 'middle' }, plot, `${fmt(last.value)}${unit}`),
     ];
     if (hasJump) {
       focusVals = [
-        s('text', { class: 'val focus', x: a.x + 18, y: a.y + 50 }, plot, `${fmt(a.value)}${unit}`),
-        s('text', { class: 'val focus', x: b.x + 18, y: b.y + 42 }, plot, `${fmt(b.value)}${unit}`),
+        s('text', { class: 'val focus', x: a.x + 18, y: labelY(a, 50) }, plot, `${fmt(a.value)}${unit}`),
+        s('text', { class: 'val focus', x: b.x + 18, y: labelY(b, 42) }, plot, `${fmt(b.value)}${unit}`),
       ];
-      const jx = a.x + .22 * (b.x - a.x);
-      jumpNum = s('text', { class: 'jump-num focus', x: jx, y: b.y - 6, 'text-anchor': 'end', direction: 'ltr' }, plot, signed(b.value - a.value));
-      jumpUnit = s('text', { class: 'jump-unit focus', x: jx, y: b.y + 50, 'text-anchor': DIR === 'rtl' ? 'start' : 'end', ...textDir }, plot, slide.jumpUnit || '');
+      const jx = Math.max(360, a.x + .22 * (b.x - a.x));
+      const jy = Math.max(145, Math.min(475, b.y));
+      jumpNum = s('text', { class: 'jump-num focus', x: jx, y: jy - 6, 'text-anchor': 'end', direction: 'ltr' }, plot, signed(b.value - a.value));
+      jumpUnit = s('text', { class: 'jump-unit focus', x: jx, y: jy + 50, 'text-anchor': DIR === 'rtl' ? 'start' : 'end', ...textDir }, plot, slide.jumpUnit || '');
     }
     const tip = s('g', { class: 'tip', 'aria-hidden': 'true' }, plot);
     const tipText = s('text', { y: -30, 'text-anchor': 'middle' }, tip);
@@ -752,8 +776,9 @@ h1, h2, p, figure, ol, ul { margin: 0; }
     const story = h('div', { class: 'story' }, head, body, caveat);
     let sJump;
     if (slide.spark) {
-      const sp = slide.spark, top = Math.max(...sp.series.map((p) => p.value)) * 1.1;
-      const pts = sp.series.map((p, n) => ({ ...p, x: 30 + (520 / Math.max(1, sp.series.length - 1)) * n, y: 170 - p.value * (150 / top) }));
+      const sp = slide.spark, values = sp.series.map((p) => p.value);
+      const low = Math.min(0, ...values), span = Math.max(0, ...values) - low || 1;
+      const pts = sp.series.map((p, n) => ({ ...p, x: 30 + (520 / Math.max(1, sp.series.length - 1)) * n, y: 130 - (p.value - low) * 110 / span }));
       const svg = s('svg', { class: 'spark', viewBox: '0 0 580 200', 'aria-hidden': 'true' });
       s('path', { class: 's-line', d: pathOf(pts) }, svg);
       const [ja, jb] = sp.jump;
@@ -1079,8 +1104,9 @@ h1, h2, p, figure, ol, ul { margin: 0; }
 
   quietBtn.onclick = () => setMode('quiet');
   stageBtn.onclick = () => setMode('stage');
-  motionBtn.onclick = () => { reduceMotion = !reduceMotion; stopAll(); render(); };
-  if (!options.static) reduceQuery.addEventListener('change', (e) => { reduceMotion = e.matches; stopAll(); render(); });
+  motionBtn.title = 'M';
+  motionBtn.disabled = Boolean(options.static);
+  motionBtn.onclick = () => { reduceMotion = !reduceMotion; replay(); };
   replayBtn.onclick = replay;
   prevBtn.onclick = () => go(beat - 1);
   nextBtn.onclick = () => go(beat + 1);
@@ -1093,6 +1119,7 @@ h1, h2, p, figure, ol, ul { margin: 0; }
     const steps = { ' ': e.shiftKey ? -1 : 1, ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 };
     if (Object.hasOwn(steps, key)) { e.preventDefault(); go(beat + steps[key]); }
     else if (key === 'Home' || key === 'End') { e.preventDefault(); go(key === 'Home' ? 0 : beats.length - 1); }
+    else if (key.toLowerCase() === 'm') { e.preventDefault(); motionBtn.click(); }
     else if (key.toLowerCase() === 'f' && !options.embed) { e.preventDefault(); toggleFullscreen(); }
     else if (key === 'Escape' && document.body.classList.contains('immersive')) setImmersive(false);
   });

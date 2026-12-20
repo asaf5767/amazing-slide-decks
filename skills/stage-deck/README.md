@@ -24,7 +24,7 @@ Needs Python 3.10+, Node 22+, and Chrome, Edge or Chromium. Optional: `pip insta
 
 The agent extracts the materials, proposes a storyboard (with what it left out and why), builds the deck, screenshots every click, fixes what's off, and hands you `<name>.html` and speaker notes.
 
-Presenting: Space or → for the next click, ← to go back, F for full screen. **Stage** (bold, animated) and **Quiet** (light, calm) switch at any time; system reduced-motion settings are respected.
+Presenting: Space or → for the next click, ← to go back, F for full screen. Switch between **Stage** (dark) and **Quiet** (light) at any time. **Reduce motion** is on by default. Press **M** to turn animations on or off.
 
 ## What's inside
 

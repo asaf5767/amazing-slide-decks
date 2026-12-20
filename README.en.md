@@ -31,7 +31,7 @@ From there Claude leads: it downloads the skill, checks what your computer is mi
 2. **Tell Claude:** "Build me a deck from the files in this folder, for a 10-minute talk to leadership."
 3. **Approve the plan.** Claude lists the slides, each with its headline and the evidence from your files. It also says what it left out and why, such as a claim your data doesn't support. Correct it in plain words.
 4. **Claude builds and checks.** It screenshots every click, fixes what's off, and gives you one `.html` file and speaker notes.
-5. **Present.** Open the file in a browser: Space or → for the next click, ← to go back, F for full screen. Stage is the bold, animated look; Quiet is light and calm. Switch at any time.
+5. **Present.** Open the file in a browser: Space or → for the next click, ← to go back, F for full screen. Switch between dark Stage and light Quiet at any time. **Reduce motion** is on by default. Press **M** to turn animations on or off.
 
 ## What's in a deck
 

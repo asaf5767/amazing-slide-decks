@@ -83,7 +83,7 @@ Open `overview-stage.png` and `overview-quiet.png`, then single slides. For ever
 - **Mixed text reads correctly:** in a Hebrew slide, "Pulse: חצי שנה" appears as ":Pulse" at the right edge with the colon on the left of the Latin word, then the Hebrew: that is correct, since the colon sits between the name and what follows in reading order. "+25", "43%" and "×2.4" read the right way round.
 - **Nothing cramped:** no text touching an edge or another element; long headlines didn't shrink to small type. If one did, shorten it.
 - **Numbers match the source,** and the caveat is there wherever timing could be mistaken for cause.
-- **Motion frames** (`*-mid.png`) show motion that points at the claim. Fix anything that looks like a glitch.
+- **Motion frames** (`*-early.png`, `*-mid.png`, `*-late.png`) show motion that points at the claim. Look for delayed highlights, missing cursors and leftover marks after an interrupted transition.
 - **Photos:** the text sits on the dark part, and the picture's important part isn't hidden behind it.
 - **Quotes** read as speech: short, exact, attributed.
 - **The whole deck** varies its rhythm, has a hook at the start and an ask at the end, and could be presented without explaining the slides.

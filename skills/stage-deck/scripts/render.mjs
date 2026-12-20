@@ -2,7 +2,7 @@
 //
 //   node render.mjs <deck.html> [--out <folder>] [--modes stage,quiet] [--no-motion]
 //
-// For each mode it saves one screenshot per click (the settled end state), a mid-motion frame
+// For each mode it saves one screenshot per click (the settled end state), three motion frames
 // per click in Stage, and overview-<mode>.png with every click on one sheet. It fails (exit 1)
 // when visible text overlaps other text, leaves the slide, or is clipped; when an image or the
 // font did not load; or when the page throws. Look at the screenshots: passing is the floor.
@@ -114,17 +114,31 @@ try {
       const label = `${mode}-${String(b + 1).padStart(2, '0')}`;
       const { slide, step, kind } = beats[b];
       const name = `slide ${slide + 1}${step ? ` step ${step + 1}` : ''} (${kind}, ${mode})`;
+      const motion = [];
       if (motionFrames && mode === 'stage') {
-        // Arrive at this click the way a presenter does, and catch the motion in flight.
-        await js(`(() => { SlideDeck.setMotion(false); SlideDeck.go(${Math.max(0, b - 1)}); SlideDeck.setMotion(true); ${b === 0 ? 'SlideDeck.replay();' : `SlideDeck.go(${b});`} })()`);
-        await wait(650);
-        writeFileSync(join(out, `${label}-mid.png`), Buffer.from(await shot(), 'base64'));
+        // Sample the actual timeline, including delays, not a fixed instant before a handoff begins.
+        const duration = await js(`(() => {
+          SlideDeck.setMotion(false); SlideDeck.go(${Math.max(0, b - 1)}); SlideDeck.setMotion(true);
+          ${b === 0 ? 'SlideDeck.replay();' : `SlideDeck.go(${b});`}
+          return Math.max(0, ...Array.from(SlideDeck.running, a => a.effect?.getComputedTiming().endTime || a.endTime || 0));
+        })()`);
+        const start = performance.now();
+        for (const [fraction, suffix] of [[.25, 'early'], [.5, 'mid'], [.75, 'late']]) {
+          await wait(Math.max(0, duration * fraction - (performance.now() - start)));
+          const cursorVisible = await js(`(() => { const c = document.querySelector('.slide.on .cursor'); return !!c && +getComputedStyle(c).opacity > .1; })()`);
+          const file = `${label}-${suffix}.png`;
+          motion.push({ file, ms: Math.round(performance.now() - start), cursorVisible });
+          writeFileSync(join(out, file), Buffer.from(await shot(), 'base64'));
+        }
+        if (await js(`!!document.querySelector('.slide.on .cursor')`) && !motion.some((s) => s.cursorVisible)) {
+          problems.push(`${name}: animated cursor never visible in motion samples`);
+        }
       }
       await js(`(() => { SlideDeck.setMotion(false); SlideDeck.go(${b}); })()`);
       await wait(120);
       const png = await shot();
       writeFileSync(join(out, `${label}.png`), Buffer.from(png, 'base64'));
-      sheet.push({ png, name });
+      sheet.push({ png, name, motion });
       for (const p of await js(LAYOUT)) problems.push(`${name}: ${p}`);
     }
     // One sheet with every click, to review the whole deck at a glance.
@@ -138,7 +152,7 @@ try {
     const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true,
       clip: { x: 0, y: 0, width: 1620, height: await js('document.documentElement.scrollHeight'), scale: 1 } });
     writeFileSync(join(out, `overview-${mode}.png`), Buffer.from(data, 'base64'));
-    report.modes[mode] = sheet.map((t, n) => ({ beat: n + 1, name: t.name, file: `${mode}-${String(n + 1).padStart(2, '0')}.png` }));
+    report.modes[mode] = sheet.map((t, n) => ({ beat: n + 1, name: t.name, file: `${mode}-${String(n + 1).padStart(2, '0')}.png`, motion: t.motion }));
     await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
     await send('Page.navigate', { url: pathToFileURL(resolve(deckPath)).href + '#stage' });
     for (let i = 0; i < 100; i++) { if (await js(`document.body?.dataset.ready === '1'`).catch(() => false)) break; await wait(100); }
@@ -149,7 +163,7 @@ try {
   for (const u of requests.filter((u) => /^https?:/.test(u))) problems.push(`network request (decks must be offline): ${u}`);
   writeFileSync(join(out, 'report.json'), JSON.stringify(report, null, 2));
   console.log(`Rendered ${beats.length} clicks x ${modes.join(' + ')} -> ${out}`);
-  console.log(`Look at: ${modes.map((m) => `overview-${m}.png`).join(', ')}${motionFrames && modes.includes('stage') ? ', then the *-mid.png motion frames' : ''}`);
+  console.log(`Look at: ${modes.map((m) => `overview-${m}.png`).join(', ')}${motionFrames && modes.includes('stage') ? ', then the *-early.png, *-mid.png and *-late.png motion frames' : ''}`);
   if (problems.length) {
     console.log(`\n${problems.length} problem(s):`);
     for (const p of [...new Set(problems)]) console.log(`  - ${p}`);

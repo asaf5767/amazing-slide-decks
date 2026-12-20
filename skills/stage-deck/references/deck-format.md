@@ -12,6 +12,7 @@
 
 - `lang`: `"he"` (right to left) or `"en"`. Layout, motion direction and labels follow it.
 - `mode`: the look the deck opens in, `"stage"` (bold, animated, for a room) or `"quiet"` (light, calm). The presenter can switch while presenting.
+- **Reduce motion** is on by default in both looks, regardless of the operating system setting. Press **M** (or use the Reduce motion button) to toggle it. Enabling motion replays the current click. Use `?motion=1` or `?motion=0` before `#stage` or `#quiet` to explicitly enable or disable motion at launch. Static embeds stay still.
 - `theme`: the colour family, in both looks. Pick one that suits the subject and the person's brand:
 
 | theme | feel | good for |
@@ -58,7 +59,7 @@ Where pictures go:
 ```
 
 - `file`: a path from materials.md (a bare file name works when it is unique).
-- `where`: the locator from materials.md.
+- `where`: the locator from materials.md. Use `L9`, `L7–L9`, `R2, R7`, `R2–R7, D`, `Slide 3`, `Page 2` or `image`. A column suffix selects that column plus the row labels in A. For workbooks with multiple readable sheets, include `sheet` on the source. Quotes are checked only within the cited locations.
 - `quote`: copied exactly. For spreadsheets, cell values separated by commas or spaces; they may come from rows that are not next to each other ("January 18, June 43"). For an image, what it shows in a few words (not checked).
 - The footer of each slide lists its sources automatically.
 
@@ -98,12 +99,12 @@ One sentence fills the slide. Use it at turning points. `emphasis` must be an ex
 ```
 One huge figure that counts up. `show`: `last`, `first`, `max`, `min`, `change` (last − first, shown as +25 with "percentage points" for %), `ratio` (last ÷ first, shown as ×2.4), or a label from the data. `label` completes the figure into a sentence.
 
-### trend (2–3 clicks)
+### trend (1–3 clicks)
 ```json
 { "kind": "trend", "headline": "Usage grew every month, most in May", "data": { … },
   "spotlight": ["April", "May"], "chartTitle": "Active employees, by month", "question": "What changed in May?" }
 ```
-A line chart that draws itself with a live value at its tip. Click 2: the first-to-last change fills in. Click 3, if `spotlight` is given: everything else dims, the step between two **adjacent** labels lights up, and the `question` appears. 3 to 24 points. If an **evidence** slide comes right after, it opens out of the spotlight point: the deck's strongest moment, so save it for the step that matters.
+A line chart that draws itself with a live value at its tip. The next click shows the first-to-last change if nonzero. Even when the series returns to its starting value, `spotlight` gets its own click: everything else dims, the step between two **adjacent** labels lights up, and the `question` appears. 3 to 24 points. If an **evidence** slide comes right after, it opens out of the spotlight point: the deck's strongest moment, so save it for the step that matters.
 
 ### bars (1 click)
 ```json
@@ -187,7 +188,7 @@ Headlines above charts, bars, comparisons, timelines, steps and lists must fit o
 
 ## What the build checks, and what it can't
 
-- **Checked:** every `data` reference (file, sheet, columns, spotlight labels), every image and region, every quote slide's words, and every `sources` quote against its file. Every number in slide text (headlines, subs, labels, context, body, caveat, captions, questions, chart titles, list items, quotes, timeline and step text, panel text) must appear in the materials or follow from the slide data: a value, the count, the change or percent change from one point to the next, or the change, ratio or percent change between first and last, lowest and highest, or a `highlight`/`spotlight` label and the lowest or highest. Comparing two other points ("March to June doubled") warns: cite a number from the materials instead, or compare first and last.
+- **Checked:** every `data` reference (file, sheet, columns, spotlight labels), every image and region, every quote slide's words, and every `sources` quote against its file. Every number in slide text (headlines, subs, labels, context, body, caveat, captions, questions, chart titles, list items, quotes, timeline and step text, panel text) must appear in that slide’s cited passages or follow from its own data (also available to the evidence slide immediately after a spotlight): a value, the count, the change or percent change from one point to the next, or the change, ratio or percent change between first and last, lowest and highest, or a `highlight`/`spotlight` label and the lowest or highest. Comparing two other points ("March to June doubled") warns: cite a number from the materials instead, or compare first and last.
 - **Not checked:** whether a sentence without numbers is true, and numbers written as words ("three", "שתי"). That is your job: each claim should come from the materials you cite.
 - **Words the skill adds:** charts and numbers get unit labels from the deck's language: for a percentage, "+25" with "percentage points" / "נקודות אחוז"; the spotlight step's "points in one month" / "נקודות בחודש אחד"; the change's span "January to June" / "ינואר עד יוני". You don't write these; check that they read well in the render.
 - **Labels must match the cell text exactly** (spotlight, highlight, `show`), e.g. `"מאי"`, not `"May"`, when the sheet says מאי.
